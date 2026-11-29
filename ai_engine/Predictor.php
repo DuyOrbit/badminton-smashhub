@@ -79,9 +79,13 @@ class Predictor {
         $targetDate = $entities['date'] ?? null;
         $recs = $this->recommender ? $this->recommender->getRecommendations($userId, $userLat, $userLng, $targetDate) : ['pitches' => [], 'opponents' => []];
 
-        // 3. Kiem tra nguong do tin cay (Confidence Threshold: 0.50)
+        // 3. Kiem tra nguong do tin cay & Lop bao ve linh vuc the thao (Domain Guard)
         // Sinh cau tra loi tu nhien, thong minh, dong vien va huong dan theo ho so nguoi dung
-        if ($confidence < 0.50) {
+        $lowerMsg = mb_strtolower($msg, 'UTF-8');
+        $hasSportDomainKeyword = (bool)preg_match('/(sân|vợt|cước|cầu|lưới|đan|căng|kg|lbs|thân|đũa|smash|đập|phát|giao|luật|chạm|đơn|đôi|giá|tiền|kèo|đối|bùng|elo|radar|rank|trận|tập|thể thao|thời tiết|nhiệt độ|nắng|mưa|thứ|ngày|hôm nay|mai|mốt|tuần|calor|mỡ|cân)/u', $lowerMsg);
+        $isFalselyClassifiedTechnical = in_array($intent, ['racket_consult', 'rule_inquiry', 'split_bill_info']) && !$hasSportDomainKeyword;
+
+        if ($intent === 'out_of_scope' || $confidence < 0.50 || $isFalselyClassifiedTechnical) {
             $reply = GenerativeEngine::generateIntelligentConversation($msg, $userProfile, $recs, $confidence);
 
             return [

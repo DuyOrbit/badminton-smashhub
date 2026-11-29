@@ -232,7 +232,20 @@ class GenerativeEngine {
         $bestPitch = $recs['best_pitch'] ?? null;
         $bestMatch = $recs['best_match'] ?? null;
 
-        // 1. Nhóm Cảm xúc mệt mỏi, áp lực, văn phòng, xả stress
+        // 1. Nhóm Tâm sự tình cảm, nhớ người yêu cũ, thất tình, cô đơn, chia tay
+        if (preg_match('/(người yêu cũ|nyc|người yêu|thất tình|crush|chia tay|nhớ người|tình cảm|bồ cũ|ế quá|cô đơn|đau lòng)/u', $lower)) {
+            $pitchSuggest = "";
+            if ($bestPitch) {
+                $pitchSuggest = "\n\n💡 **Gợi ý giải tỏa tâm trạng cho {$name}:** Quanh khu vực bạn có **{$bestPitch['name']}** (cách {$bestPitch['distance_km']}km) đang còn **{$bestPitch['available_courts']} sân trống** lúc {$bestPitch['start_time']} - {$bestPitch['end_time']}. Bạn có muốn rủ bạn bè hoặc để mình ghép cho một bạn đấu cân trình ra đập cầu xả stress không?";
+            }
+            return "Chào {$name}! Nghe bạn tâm sự mà mình thấy đồng cảm ghê á! Nhưng bạn có biết câu châm ngôn kinh điển của giới cơ thủ không:\n\n"
+                 . "🏸 *'Người yêu cũ có thể là quá khứ làm bạn buồn, nhưng quả cầu lông và những cú smash uy lực thì không bao giờ phản bội bạn!'*\n\n"
+                 . "Khoa học thể thao đã chứng minh: mỗi cú smash dồn lực với tốc độ 200 - 300 km/h sẽ kích thích cơ thể giải phóng lượng lớn **Endorphin và Dopamine** — liều thuốc tự nhiên giúp bạn xả sạch muộn phiền, vừa khỏe người vừa nâng cao thể lực và phong độ rạng ngời.\n\n"
+                 . "Thay vì ngồi một mình gặm nhấm nỗi buồn, xách vợt ra sân làm vài séc cầu là cách chữa lành trái tim đỉnh nhất luôn!"
+                 . $pitchSuggest;
+        }
+
+        // 2. Nhóm Cảm xúc mệt mỏi, áp lực, văn phòng, xả stress
         if (preg_match('/(mệt|mỏi|stress|áp lực|chán|oải|đi làm về|ngồi nhiều|đau lưng|mỏi vai|ngồi máy tính)/u', $lower)) {
             $pitchSuggest = "";
             if ($bestPitch) {
