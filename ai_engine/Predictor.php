@@ -8,15 +8,20 @@ require_once __DIR__ . '/Tokenizer.php';
 require_once __DIR__ . '/TfIdfVectorizer.php';
 require_once __DIR__ . '/NaiveBayesClassifier.php';
 require_once __DIR__ . '/GenerativeEngine.php';
+require_once __DIR__ . '/Recommender.php';
 
 class Predictor {
     private $classifier;
     private $modelLoaded = false;
     private $db;
+    private $recommender;
 
     public function __construct($db = null) {
         $this->db = $db;
         $this->loadModel();
+        if ($this->db) {
+            $this->recommender = new Recommender($this->db);
+        }
     }
 
     private function loadModel() {
@@ -61,14 +66,23 @@ class Predictor {
         // 2. Trich xuat thuc the (Entity Extraction)
         $entities = $this->extractEntities($msg);
 
-        // 3. Kiem tra nguong do tin cay (Confidence Threshold: 0.50) de chong doan mo
+        // Khoi tao Recommender va ho so nguoi dung neu co
+        if (!$this->db) {
+            require_once __DIR__ . '/../config/database.php';
+            $dbObj = new Database();
+            $this->db = $dbObj->getConnection();
+        }
+        if (!$this->recommender && $this->db) {
+            $this->recommender = new Recommender($this->db);
+        }
+        $userProfile = $this->recommender ? $this->recommender->getUserProfile($userId) : null;
+        $targetDate = $entities['date'] ?? null;
+        $recs = $this->recommender ? $this->recommender->getRecommendations($userId, $userLat, $userLng, $targetDate) : ['pitches' => [], 'opponents' => []];
+
+        // 3. Kiem tra nguong do tin cay (Confidence Threshold: 0.50)
+        // Sinh cau tra loi tu nhien, thong minh, dong vien va huong dan theo ho so nguoi dung
         if ($confidence < 0.50) {
-            $reply = "Tôi là **Trợ Lý AI Chuyên Môn SmashHub**, được huấn luyện chuyên sâu để phục vụ 4 lĩnh vực xoay quanh đặt sân và thi đấu cầu lông:\n\n"
-                   . "1. **Đặt Sân Thông Minh & Tìm Đối:** Tìm sân trống và ghép đối thủ theo trình độ Elo & GPS.\n"
-                   . "2. **Tư Vấn Thiết Bị:** Chọn vợt (3U/4U/5U), căng cước (kg/lbs) theo lối đánh.\n"
-                   . "3. **Cơ Chế Chia Đôi 50/50:** Hướng dẫn thanh toán chia đôi và điểm phạt bùng kèo.\n"
-                   . "4. **Luật Thi Đấu BWF:** Tra cứu luật phát cầu 1m15, chạm lưới, tính điểm 21.\n\n"
-                   . "Câu hỏi của bạn hiện nằm ngoài phạm vi này. Bạn hãy thử hỏi tôi về lịch sân, tìm đối thủ hoặc luật thi đấu cầu lông nhé!";
+            $reply = GenerativeEngine::generateIntelligentConversation($msg, $userProfile, $recs, $confidence);
 
             return [
                 'reply'        => $reply,
@@ -95,7 +109,7 @@ class Predictor {
             if ($isExplanation) {
                 $reply = $this->handleRadarMatchmakingInfo($msg);
             } else {
-                $matchResult = $this->handleMatchmakingSearch($msg, $entities, $userLat, $userLng, $userId);
+                $matchResult = $this->handleMatchmakingSearch($msg, $entities, $userLat, $userLng, $userId, $userProfile);
                 $reply = $matchResult['reply'];
                 $opponents = $matchResult['opponents'];
                 $quickTicket = $matchResult['quick_ticket'];
@@ -116,12 +130,12 @@ class Predictor {
                     break;
 
                 case 'greeting':
-                    $reply = GenerativeEngine::generateLivelyGreeting();
+                    $reply = GenerativeEngine::generateLivelyGreeting($userProfile['name'] ?? null);
                     break;
 
                 case 'find_pitch':
                 case 'ask_price':
-                    $pitchResult = $this->handlePitchSearch($entities, $userLat, $userLng);
+                    $pitchResult = $this->handlePitchSearch($entities, $userLat, $userLng, $userProfile);
                     $reply = $pitchResult['reply'];
                     $pitches = $pitchResult['pitches'];
                     break;
@@ -282,7 +296,7 @@ class Predictor {
         ];
     }
 
-    private function handlePitchSearch($entities, $userLat = null, $userLng = null) {
+    private function handlePitchSearch($entities, $userLat = null, $userLng = null, $userProfile = null) {
         if (!$this->db) {
             return [
                 'reply'   => 'Đã ghi nhận yêu cầu tìm sân của bạn.',
@@ -313,6 +327,10 @@ class Predictor {
                 $reply .= "Tìm thấy **{$availableCount} cụm sân tối ưu còn sân con trống** (đã xếp hạng theo khoảng cách GPS và mức giá). Bạn có thể bấm nút **Đặt Ngay** bên dưới:";
             } else {
                 $reply .= "Các sân trong khung giờ này đang kín lịch, tuy nhiên hệ thống gợi ý các cụm sân chất lượng tốt nhất gần bạn để bạn tham khảo hoặc đổi khung giờ:";
+            }
+
+            if (!empty($userProfile['discount_percent']) && $userProfile['discount_percent'] > 0) {
+                $reply .= "\n\n✨ *Đặc quyền hạng {$userProfile['rank_name']}: Bạn được chiết khấu {$userProfile['discount_percent']}% khi thanh toán sân tại SmashHub!*";
             }
         }
 
@@ -390,7 +408,7 @@ class Predictor {
     /**
      * Chu dong tim kiem tran va doi thu phu hop tu CSDL match_tickets
      */
-    private function handleMatchmakingSearch($msg, $entities, $userLat = null, $userLng = null, $userId = null) {
+    private function handleMatchmakingSearch($msg, $entities, $userLat = null, $userLng = null, $userId = null, $userProfile = null) {
         if (!$this->db) {
             require_once __DIR__ . '/../config/database.php';
             $dbObj = new Database();
@@ -532,7 +550,8 @@ class Predictor {
         ];
 
         if (!empty($opponents)) {
-            $reply = "AI đã quét hệ thống và tìm thấy **" . count($opponents) . " đối thủ đang chờ kèo** phù hợp với yêu cầu của bạn:\n\n"
+            $userGreeting = !empty($userProfile['name']) ? " cho **{$userProfile['name']}**" : "";
+            $reply = "AI đã quét hệ thống và tìm thấy **" . count($opponents) . " đối thủ đang chờ kèo** phù hợp{$userGreeting} (Elo của bạn: {$myElo} pts):\n\n"
                    . "Hệ thống đã phân tích độ cân bằng Elo và vị trí GPS. Bạn có thể bấm **`[🤝 Rủ Bắt Cặp Ngay]`** để gửi lời mời và kết nối vào phòng xác nhận 50/50!";
         } else {
             $locText = $district ? "khu vực **{$district}**" : "khu vực lân cận của bạn";

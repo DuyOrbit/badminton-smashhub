@@ -150,19 +150,20 @@ class GenerativeEngine {
     /**
      * Sinh cau tra loi chao hoi sinh dong theo thoi gian thuc
      */
-    public static function generateLivelyGreeting() {
+    public static function generateLivelyGreeting($userName = null) {
         $hour = (int)date('H');
         $weather = self::getLiveWeather();
         $temp = $weather['temperature'];
+        $nameStr = ($userName && $userName !== 'Bạn') ? " {$userName}" : "";
 
         if ($hour >= 5 && $hour < 11) {
-            return "Chào buổi sáng năng lượng! Nhiệt độ ngoài trời đang khoảng **{$temp}°C**, không khí rất trong lành. Một ngày mới bắt đầu bằng vài séc cầu lông khởi động thì tinh thần sảng khoái cả ngày luôn. Hôm nay bạn dự định đặt sân lúc mấy giờ nè?";
+            return "Chào buổi sáng{$nameStr} năng lượng! Nhiệt độ ngoài trời đang khoảng **{$temp}°C**, không khí rất trong lành. Một ngày mới bắt đầu bằng vài séc cầu lông khởi động thì tinh thần sảng khoái cả ngày luôn. Hôm nay bạn dự định đặt sân lúc mấy giờ nè?";
         } elseif ($hour >= 11 && $hour < 14) {
-            return "Chào bạn, buổi trưa vui vẻ nhé! Nhiệt độ hiện tại khoảng **{$temp}°C**. Bạn đã lên lịch đặt sân cho ca đánh chiều tối sau giờ tan làm chưa? Để mình kiểm tra các sân con còn trống gần bạn nhé!";
+            return "Chào{$nameStr}, buổi trưa vui vẻ nhé! Nhiệt độ hiện tại khoảng **{$temp}°C**. Bạn đã lên lịch đặt sân cho ca đánh chiều tối sau giờ tan làm chưa? Để mình kiểm tra các sân con còn trống gần bạn nhé!";
         } elseif ($hour >= 14 && $hour < 18) {
-            return "Chào buổi chiều! Thời tiết đang ở mức **{$temp}°C**, rất thích hợp để chuẩn bị quần áo và giày vợt ra sân xả stress sau một ngày làm việc. Bạn cần tìm sân quận nào để mình hỗ trợ ngay?";
+            return "Chào buổi chiều{$nameStr}! Thời tiết đang ở mức **{$temp}°C**, rất thích hợp để chuẩn bị quần áo và giày vợt ra sân xả stress sau một ngày làm việc. Bạn cần tìm sân quận nào để mình hỗ trợ ngay?";
         } else {
-            return "Chào buổi tối! Khung giờ vàng của các cơ thủ đang rất sôi động (nhiệt độ hiện tại **{$temp}°C** rất mát mẻ). Bạn đang tìm sân trống tối nay, cần tư vấn chọn vợt hay muốn giải đáp về luật chia đôi tiền sân 50/50?";
+            return "Chào buổi tối{$nameStr}! Khung giờ vàng của các cơ thủ đang rất sôi động (nhiệt độ hiện tại **{$temp}°C** rất mát mẻ). Bạn đang tìm sân trống tối nay, cần tư vấn chọn vợt hay muốn giải đáp về luật chia đôi tiền sân 50/50?";
         }
     }
 
@@ -217,6 +218,78 @@ class GenerativeEngine {
         }
 
         return "Bây giờ là **" . date('H:i') . "**, hôm nay là **{$todayDay} (ngày {$todayStr})** bạn nhé! Các cụm sân cầu lông đối tác của SmashHub mở cửa liên tục từ **06:00 đến 22:00**. Bạn có muốn tôi hỗ trợ tìm sân trống hôm nay không?";
+    }
+
+    /**
+     * Bộ Suy Luận Đối Thoại & Phản Hồi Ngữ Cảnh Tự Nhiên Như Con Người (Context-Aware Conversational Intelligence)
+     * Đọc hiểu cảm xúc, hoàn cảnh và chủ động đề xuất giải pháp phù hợp với cá nhân người dùng
+     */
+    public static function generateIntelligentConversation($userText, $userProfile = null, $recs = null, $confidence = 0) {
+        $lower = mb_strtolower(trim($userText), 'UTF-8');
+        $name = (!empty($userProfile['name']) && $userProfile['name'] !== 'Bạn') ? $userProfile['name'] : 'bạn';
+        $weather = self::getLiveWeather();
+        $temp = $weather['temperature'];
+        $bestPitch = $recs['best_pitch'] ?? null;
+        $bestMatch = $recs['best_match'] ?? null;
+
+        // 1. Nhóm Cảm xúc mệt mỏi, áp lực, văn phòng, xả stress
+        if (preg_match('/(mệt|mỏi|stress|áp lực|chán|oải|đi làm về|ngồi nhiều|đau lưng|mỏi vai|ngồi máy tính)/u', $lower)) {
+            $pitchSuggest = "";
+            if ($bestPitch) {
+                $pitchSuggest = "\n\n💡 **Gợi ý dành riêng cho {$name}:** Quanh khu vực bạn có **{$bestPitch['name']}** (cách {$bestPitch['distance_km']}km) đang còn **{$bestPitch['available_courts']} sân trống** lúc {$bestPitch['start_time']} - {$bestPitch['end_time']}. Sân này dùng thảm tiêu chuẩn BWF êm ái, giảm chấn bảo vệ đầu gối và lưng rất tốt!";
+            }
+            return "Chào {$name}! Nghe bạn chia sẻ là mình biết hôm nay bạn đã có một ngày làm việc khá căng thẳng rồi đúng không? Ngồi văn phòng nhiều giờ liền làm các nhóm cơ lưng và vai gáy bị bó cứng lại đấy.\n\n"
+                 . "Thay vì về nhà nằm lướt điện thoại, xách vợt ra sân làm vài séc cầu nhẹ nhàng là cách xả stress và kích thích giải phóng endorphin tốt nhất luôn! Vận động chừng 45 phút thôi là cơ thể bạn sẽ nhẹ bẫng, tinh thần thư thái và tối về ngủ ngon hơn rất nhiều."
+                 . $pitchSuggest;
+        }
+
+        // 2. Nhóm Tìm bạn, tìm đối, giao lưu, ngứa tay
+        if (preg_match('/(có ai đánh không|kèo nào|giao lưu|cọ xát|tìm bạn|tìm đối|ngứa tay|solo|tìm người|rủ ai|chơi cùng)/u', $lower)) {
+            if ($bestMatch) {
+                return "Chào {$name}! Tinh thần thể thao máu lửa thế này thì phải tìm cạ cứng vào sân ngay thôi!\n\n"
+                     . "🔥 **Mô hình gợi ý AI vừa tìm thấy kèo cực kỳ 'vừa miếng' cho bạn:**\n"
+                     . "- **Đối thủ:** Bạn **{$bestMatch['opponent_name']}** ({$bestMatch['opponent_elo']} Elo, chênh lệch chỉ {$bestMatch['delta_elo']} điểm so với mức {$userProfile['elo']} Elo của bạn).\n"
+                     . "- **Điểm Uy Tín Fair-Play:** {$bestMatch['fair_play']}/100 PTS (Chơi đẹp, không bùng kèo).\n"
+                     . "- **Thời gian & Địa điểm:** {$bestMatch['start_time']} ngày {$bestMatch['play_date']} tại **{$bestMatch['pitch_name']}**.\n"
+                     . "- **Chi phí chia đôi (50/50):** Chỉ **" . number_format($bestMatch['split_price'], 0, ',', '.') . "đ/người**.\n\n"
+                     . "Bạn bấm vào mục **Ghép Sân Thông Minh** trên thanh menu để kết nối vào kèo này ngay nhé!";
+            } else {
+                return "Chào {$name}! Tuyệt vời quá, tinh thần muốn ra sân giao lưu cọ xát của bạn rất đáng khen!\n\n"
+                     . "Hiện tại trên hệ thống tính năng **Radar Cáp Kèo AI** đang quét liên tục các cơ thủ trong bán kính quanh bạn. Bạn chỉ cần vào mục **Ghép Sân Thông Minh** và tạo một ticket (chọn thể thức Đơn hoặc Đôi), hệ thống sẽ tự động ghép bạn với cơ thủ có cùng mức Elo và điểm uy tín cao ngay lập tức!";
+            }
+        }
+
+        // 3. Nhóm Tiết kiệm, kẹt tiền, hỏi giá rẻ, sinh viên
+        if (preg_match('/(kẹt tiền|hết tiền|cuối tháng|tiết kiệm|giá rẻ|sinh viên|hạt dẻ|chi phí|rẻ nhất|ít tiền)/u', $lower)) {
+            $rankDiscount = $userProfile['discount_percent'] ?? 0;
+            $discountText = ($rankDiscount > 0) ? "Đặc biệt bạn đang có hạng **{$userProfile['rank_name']}** nên được tự động giảm thêm **{$rankDiscount}%** tiền sân!" : "";
+
+            return "Hi {$name}! Đam mê thể thao mà vẫn tối ưu chi phí là hoàn toàn trong tầm tay nhé! SmashHub có 2 giải pháp 'cứu cánh' cực kỳ hiệu quả cho bạn:\n\n"
+                 . "1. **Cơ chế Cưa Đôi Tiền Sân (Split Bill 50/50):** Thay vì tự book sân chịu 90.000đ - 100.000đ/giờ, bạn tạo kèo tìm người đánh chung thì hóa đơn sẽ chia đôi chuẩn xác, mỗi người chỉ tốn từ **40.000đ - 50.000đ** cho một ca đánh tưng bừng!\n"
+                 . "2. **Khung giờ kinh tế:** Đặt sân vào các khung giờ sáng sớm (06:00 - 08:00) hoặc trưa (11:00 - 14:00) thường có mức giá ưu đãi rẻ hơn từ 20% đến 30% so với giờ vàng tối.\n"
+                 . "{$discountText}\n\n"
+                 . "Bạn muốn mình tìm giúp một cụm sân có mức giá mềm nhất quanh khu vực của bạn không?";
+        }
+
+        // 4. Nhóm Cảm ơn, khen ngợi, chào tạm biệt
+        if (preg_match('/(cảm ơn|thanks|thank you|pro thế|thông minh|hay quá|tuyệt vời|tốt lắm|ok nhé|bye|tạm biệt)/u', $lower)) {
+            $thanksList = [
+                "Dạ không có gì đâu {$name} ơi! Giúp bạn tìm được sân ưng ý và có những giờ phút thi đấu sảng khoái là niềm vui lớn nhất của mình rồi. Chúc bạn có những pha smash cháy sân nhé! Khi nào cần tìm sân hay kiếm cạ cứng cứ mở khung chat lên gọi mình nha!",
+                "Rất vui được đồng hành cùng bạn! Chúc {$name} luôn giữ vững ngọn lửa đam mê với bộ môn cầu lông và ngày càng thăng hạng Elo nhé. Cần hỗ trợ gì cứ nhắn mình bất cứ lúc nào!",
+                "Dạ cảm ơn {$name} nhiều nha! Chúc bạn có một buổi tập luyện thật đã và không bị chuột rút nhé. Hẹn gặp lại bạn trên sân đấu SmashHub!"
+            ];
+            return $thanksList[array_rand($thanksList)];
+        }
+
+        // 5. Câu hỏi ngoài lề thể thao hoặc câu hỏi mở
+        $defaultChat = [
+            "Câu hỏi của {$name} thú vị thật đó! Nhưng chuyên môn sở trường số 1 của mình là **Trợ Lý Toàn Năng SMASHHUB** — chuyên trách tìm sân con còn trống, bắt kèo cân trình theo Elo và tư vấn vợt cước cầu lông.\n\n"
+            . "Hôm nay thời tiết đang khá lý tưởng khoảng **{$temp}°C**, bạn có muốn mình rà soát một cụm sân đẹp gần bạn để rủ bạn bè ra sân xả năng lượng không nào?",
+
+            "Mình luôn sẵn sàng lắng nghe {$name}! Dù vậy, thế mạnh lớn nhất của mình là đồng hành cùng bạn trong mọi trận cầu lông — từ giải bài toán chia đôi tiền sân 50/50 đến tìm kiếm đối thủ xứng tầm.\n\n"
+            . "Bạn đang muốn tìm sân đánh đơn, đánh đôi hay cần tư vấn thông số vợt (4U/3U, căng cước mấy ký) để mình hỗ trợ bạn ngay nhé?"
+        ];
+        return $defaultChat[array_rand($defaultChat)];
     }
 }
 
