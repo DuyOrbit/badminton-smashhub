@@ -735,6 +735,8 @@ window.showToast = function(message, type = 'success') {
             'find_pitch': 'Đặt Sân Thông Minh',
             'ask_price': 'Bảng Giá & Chi Phí',
             'racket_consult': 'Tư Vấn Thiết Bị Vợt/Cước',
+            'technique_footwork': 'Kỹ Thuật & Bước Chân',
+            'injury_warmup': 'Khởi Động & Phòng Chấn Thương',
             'split_bill_info': 'Cơ Chế Chia Đôi 50/50',
             'rule_inquiry': 'Luật Thi Đấu BWF',
             'radar_matchmaking': 'Radar Cáp Kèo Lân Cận',
@@ -742,7 +744,7 @@ window.showToast = function(message, type = 'success') {
             'weather_mood': 'Thời Tiết & Lên Sân',
             'health_fitness': 'Sức Khỏe & Thể Lực',
             'greeting': 'Hội Thoại Chào Hỏi',
-            'out_of_scope': 'Trợ Lý Chuyên Môn Cầu Lông'
+            'out_of_scope': 'Trò Chuyện & Thấu Hiểu'
         };
         const intentText = intentLabels[data.intent] || data.intent;
 
@@ -828,6 +830,19 @@ window.showToast = function(message, type = 'success') {
             `;
         }
 
+        let suggestionsHtml = '';
+        if (data.suggestions && data.suggestions.length > 0) {
+            suggestionsHtml = '<div class="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap gap-1.5">';
+            data.suggestions.forEach(s => {
+                suggestionsHtml += `
+                    <button type="button" onclick="window.sendAiQuickPrompt('${escapeHtml(s)}')" class="rounded-lg bg-white/5 hover:bg-[#d8ff3e]/15 hover:text-[#d8ff3e] border border-white/10 px-2 py-1 text-[11px] text-white/80 transition cursor-pointer">
+                        ${escapeHtml(s)}
+                    </button>
+                `;
+            });
+            suggestionsHtml += '</div>';
+        }
+
         const formattedReply = formatMarkdown(data.reply || '');
 
         aiDiv.innerHTML = `
@@ -847,6 +862,7 @@ window.showToast = function(message, type = 'success') {
                 ${pitchesHtml}
                 ${opponentsHtml}
                 ${quickTicketHtml}
+                ${suggestionsHtml}
             </div>
         `;
 

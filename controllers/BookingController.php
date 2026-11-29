@@ -499,7 +499,8 @@ class BookingController {
             'entities'     => $result['entities'] ?? [],
             'pitches'      => $result['pitches'] ?? [],
             'opponents'    => $result['opponents'] ?? [],
-            'quick_ticket' => $result['quick_ticket'] ?? null
+            'quick_ticket' => $result['quick_ticket'] ?? null,
+            'suggestions'  => $result['suggestions'] ?? []
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }

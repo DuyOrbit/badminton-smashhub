@@ -304,5 +304,161 @@ class GenerativeEngine {
         ];
         return $defaultChat[array_rand($defaultChat)];
     }
+
+    /**
+     * Tư vấn Kỹ Thuật Đánh Cầu & Bộ Pháp Di Chuyển (Technique & Footwork Engine)
+     */
+    public static function generateTechniqueAdvice($userText) {
+        $lower = mb_strtolower($userText, 'UTF-8');
+
+        if (preg_match('/(smash|đập cầu|bật nhảy|cắm sàn|uy lực)/u', $lower)) {
+            return "**Kỹ Thuật Đập Cầu (Smash) Cắm Sàn & Uy Lực Từ Chuyên Gia:**\n\n"
+                 . "1. **Điểm tiếp xúc cầu:** Đón cầu ở vị trí cao nhất trước mặt (chếch 15-20 độ về phía tay thuận), không để cầu rơi quá sâu ra sau gáy.\n"
+                 . "2. **Chuỗi động năng (Kinetic Chain):** Bắt đầu từ xoay hông ➔ xoay vai ➔ vung khuỷu tay ➔ khóa và gập cổ tay mạnh xuống ở khoảnh khắc chạm cầu (Snap wrist).\n"
+                 . "3. **Tiếp đất an toàn:** Tiếp đất bằng nửa bàn chân trước (mũi chân), hơi khuỵu gối để triệt tiêu phản lực, tránh tiếp đất bằng gót chân gây tổn thương cột sống và gối.\n"
+                 . "💡 *Mẹo:* Thả lỏng toàn thân khi chuẩn bị, chỉ siết chặt ngón tay vào cán vợt ở đúng 0.1 giây chạm cầu để tối đa hóa vận tốc đầu vợt!";
+        }
+
+        if (preg_match('/(trái tay|backhand|ve cầu|ve trái)/u', $lower)) {
+            return "**Bí Quyết Ve Cầu Trái Tay (Backhand Clear) Thoát Hiểm:**\n\n"
+                 . "1. **Cách cầm vợt (Grip):** Xoay cán vợt sao cho **ngón tay cái tỳ lên cạnh vát rộng nhất** của cán (Thumb grip) để tạo điểm tựa đòn bẩy.\n"
+                 . "2. **Tư thế xoay lưng:** Xoay hẳn lưng về phía lưới, mắt vẫn liếc nhìn điểm cầu rơi. Chân cùng bên tay cầm vợt bước chéo sang góc trái sau sân.\n"
+                 . "3. **Cơ chế phát lực:** Thả lỏng cánh tay, đưa đầu vợt từ dưới lên trên. Khi tiếp xúc cầu, dùng lực bật của ngón tay cái kết hợp búng cổ tay dứt khoát.\n"
+                 . "⚠️ *Lỗi hay gặp:* Tuyệt đối không gồng cứng bắp tay hay dùng lực cả vai, sẽ khiến cầu đi cùn và rất dễ bị chấn thương khuỷu tay (Tennis Elbow)!";
+        }
+
+        if (preg_match('/(bước chân|di chuyển|footwork|6 góc|bộ pháp)/u', $lower)) {
+            return "**Bộ Pháp Di Chuyển 6 Góc Sân (Footwork Mastery):**\n\n"
+                 . "1. **Bước đệm khởi động (Split-step):** Luôn bật nhẹ cả 2 chân rời mặt đất đúng lúc đối thủ chạm vợt vào quả cầu để kích hoạt phản xạ lao đi bất kỳ hướng nào.\n"
+                 . "2. **Quy tắc bước cuối (Lunges):** Khi di chuyển lên 2 góc lưới hoặc 2 góc cuối sân, bước chân cùng bên tay cầm vợt luôn là bước chạm đất cuối cùng để tạo trụ vững chắc.\n"
+                 . "3. **Hồi phục trọng tâm (Recovery):** Đánh xong lập tức dùng lực gót chân đẩy ngược người trở về điểm trung tâm sân (T-point), đầu gối luôn hơi chùng.";
+        }
+
+        return "**Kỹ Thuật Cầu Lông Cơ Bản Chuẩn BWF:**\n\n"
+             . "- **Cách cầm vợt (V-Grip):** Cầm như động tác bắt tay, ngón trỏ cao hơn ngón cái một chút, tạo khoảng trống hình chữ V giữa ngón cái và ngón trỏ.\n"
+             . "- **Phông cầu cao sâu (Clear):** Đánh cầu bổng sâu về sát vạch đáy đối phương để kéo giãn đội hình và giành lại quyền kiểm soát nhịp độ.\n"
+             . "- **Bỏ nhỏ sát lưới (Drop shot):** Tiếp xúc cầu với mặt vợt nghiêng nhẹ, dùng cổ tay dẫn đường cầu lướt mép lưới và rơi cắm xuống đất.";
+    }
+
+    /**
+     * Tư vấn Khởi Động & Phòng Ngừa Chấn Thương Thể Thao (Injury Prevention & Warm-up)
+     */
+    public static function generateInjuryWarmupAdvice($userText) {
+        $lower = mb_strtolower($userText, 'UTF-8');
+
+        if (preg_match('/(lật sơ mi|lật cổ chân|bong gân|sưng cổ chân)/u', $lower)) {
+            return "**Sơ Cứu Khẩn Cấp Khi Bị Lật Sơ Mi / Bong Gân Cổ Chân (Quy Tắc R.I.C.E):**\n\n"
+                 . "1. **R (Rest - Nghỉ ngơi):** Ngừng thi đấu ngay lập tức, không cố đi lại để tránh đứt thêm sợi dây chằng.\n"
+                 . "2. **I (Ice - Chườm lạnh):** Chườm túi đá lạnh từ 15-20 phút (cách 2-3 tiếng chườm 1 lần) trong 48 giờ đầu để giảm sưng viêm và phù nề.\n"
+                 . "3. **C (Compression - Băng ép):** Dùng băng thun quấn nhẹ quanh cổ chân từ bàn chân ngược lên bắp chân để cố định khớp.\n"
+                 . "4. **E (Elevation - Kê cao):** Kê chân cao hơn tim khi nằm nghỉ ngơi.\n\n"
+                 . "⛔ **TUYỆT ĐỐI KHÔNG:** Không xoa dầu nóng, cao dán hay rượu thuốc vào vùng sưng trong 48h đầu vì sẽ làm giãn mạch gây xuất huyết và sưng to hơn!";
+        }
+
+        if (preg_match('/(khớp gối|đau gối|bảo vệ gối|dây chằng)/u', $lower)) {
+            return "**Bảo Vệ Khớp Gối Khi Chơi Cầu Lông Cường Độ Cao:**\n\n"
+                 . "1. **Chọn giày chuyên dụng:** Luôn mang giày cầu lông có đế cao su sống (Gum Rubber) và lớp đệm giảm chấn (Power Cushion / Boom) để hấp thụ lực phản chấn từ mặt sân.\n"
+                 . "2. **Tập nhóm cơ đùi trước (Quadriceps):** Cơ đùi khỏe sẽ gánh bớt 40% áp lực dồn lên xương bánh chè khi bật nhảy.\n"
+                 . "3. **Hỗ trợ:** Sử dụng bó gối dạng co giãn có vòng đệm silicon để giữ ổn định xương bánh chè khi di chuyển đổi hướng đột ngột.";
+        }
+
+        return "**Quy Trình Khởi Động Chuẩn 10 Phút Trước Khi Vào Sân:**\n\n"
+             . "1. **Khởi động khớp (3 phút):** Xoay tròn cổ tay, cổ chân, khớp vai, hông và xoay gối từ ngoài vào trong.\n"
+             . "2. **Ép dẻo động (Dynamic Stretch - 4 phút):** Ép dọc (bước dài gập gối), ép ngang đùi, nâng cao đùi và chạy bước nhỏ tại chỗ.\n"
+             . "3. **Đánh khởi động trên sân (3 phút):** Đánh phông cầu qua lại nhẹ nhàng từ cuối sân, sau đó thủ cầu phản tạt trước khi bước vào séc đấu chính thức.";
+    }
+
+    /**
+     * Sinh danh sách câu hỏi gợi ý tiếp theo 1-Click thông minh (Dynamic Contextual Suggestion Chips)
+     */
+    public static function getDynamicSuggestions($intent, $entities = [], $recs = []) {
+        switch ($intent) {
+            case 'find_pitch':
+            case 'ask_price':
+                return [
+                    'Tối mai khung giờ này còn sân không?',
+                    'Có sân nào dùng thảm tiêu chuẩn BWF?',
+                    'Tìm bạn đấu ghép kèo chia đôi 50/50'
+                ];
+
+            case 'radar_matchmaking':
+                return [
+                    '🎯 Mở Vé Tìm Đối 1-Click',
+                    'Sân nào gần vị trí của tôi nhất?',
+                    'Giải thích cách tính điểm Elo'
+                ];
+
+            case 'racket_consult':
+                return [
+                    'Nên căng cước bao nhiêu kg (lbs)?',
+                    'Vợt 4U khác gì vợt 3U?',
+                    'Tìm sân gần đây để test vợt mới'
+                ];
+
+            case 'technique_footwork':
+                return [
+                    'Kỹ thuật đập smash cắm sàn',
+                    'Cách di chuyển bước chân 6 góc',
+                    'Cách khởi động tránh chấn thương'
+                ];
+
+            case 'injury_warmup':
+                return [
+                    'Cách xử lý khi lật cổ chân',
+                    'Bài tập khởi động trước trận',
+                    'Chọn giày giảm chấn bảo vệ gối'
+                ];
+
+            case 'split_bill_info':
+                return [
+                    'Bùng kèo bị trừ bao nhiêu điểm?',
+                    'Hạng Vàng được giảm bao nhiêu %?',
+                    'Tìm người ghép kèo tối nay'
+                ];
+
+            case 'rule_inquiry':
+                return [
+                    'Luật phát cầu 1m15 mới nhất BWF',
+                    'Quy định hòa 20-20 (Deuce)',
+                    'Chạm lưới khi cầu trong cuộc'
+                ];
+
+            case 'weather_mood':
+                return [
+                    'Hôm nay có mưa không?',
+                    'Tìm sân cầu lông trong nhà gần tôi',
+                    'Tư vấn vợt trợ lực cho người mới'
+                ];
+
+            case 'health_fitness':
+                return [
+                    'Đánh cầu lông đốt bao nhiêu calo?',
+                    'Bài tập khởi động trước trận',
+                    'Kỹ thuật di chuyển 6 góc sân'
+                ];
+
+            case 'calendar_schedule':
+                return [
+                    'Cuối tuần này có sân nào trống?',
+                    'Khung giờ vàng từ mấy giờ đến mấy giờ?',
+                    'Tìm đối thủ ghép kèo thứ 7'
+                ];
+
+            case 'out_of_scope':
+                return [
+                    'Tìm sân đập cầu xả stress tối nay',
+                    'Rủ bạn đấu giao lưu cân trình',
+                    'Tư vấn chọn vợt nhẹ tay dễ đánh'
+                ];
+
+            case 'greeting':
+            default:
+                return [
+                    'Tìm sân Bình Thạnh 18h dưới 100k',
+                    'Tư vấn vợt cho người cổ tay yếu',
+                    'Luật chia đôi tiền sân 50/50'
+                ];
+        }
+    }
 }
 

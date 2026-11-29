@@ -24,6 +24,9 @@
   {"text": "Book sân cầu lông ngay bây giờ", "intent": "find_pitch"},
   {"text": "Xem danh sách các sân cầu lông đang mở cửa", "intent": "find_pitch"},
   {"text": "Kiểm tra sân con còn trống ở quận Tân Bình", "intent": "find_pitch"},
+  {"text": "Thế ngày mai có sân nào trống không", "intent": "find_pitch"},
+  {"text": "Còn sân khung giờ tối mai không", "intent": "find_pitch"},
+  {"text": "Thế ngày mai 19h thì sao", "intent": "find_pitch"},
 
   {"text": "Giá thuê sân cầu lông bao nhiêu một giờ", "intent": "ask_price"},
   {"text": "Bảng giá thuê sân ở đây như thế nào", "intent": "ask_price"},
@@ -207,5 +210,29 @@
   {"text": "Bạn thích ăn món gì nhất", "intent": "out_of_scope"},
   {"text": "Thời gian trôi nhanh quá chớp mắt hết năm", "intent": "out_of_scope"},
   {"text": "Tâm sự với tôi một chút được không", "intent": "out_of_scope"},
-  {"text": "Hôm nay tôi thấy trống vắng cô đơn", "intent": "out_of_scope"}
+  {"text": "Hôm nay tôi thấy trống vắng cô đơn", "intent": "out_of_scope"},
+
+  {"text": "Làm sao để đập cầu smash cắm sàn và mạnh", "intent": "technique_footwork"},
+  {"text": "Kỹ thuật ve cầu trái tay backhand như thế nào", "intent": "technique_footwork"},
+  {"text": "Cách bỏ nhỏ sát lưới và kéo lưới cầu lông", "intent": "technique_footwork"},
+  {"text": "Hướng dẫn di chuyển bước chân 6 góc sân", "intent": "technique_footwork"},
+  {"text": "Cách cầm vợt cầu lông đúng chuẩn cho người mới", "intent": "technique_footwork"},
+  {"text": "Kỹ thuật phông cầu cao sâu cuối sân", "intent": "technique_footwork"},
+  {"text": "Làm sao để bật nhảy smash như vận động viên", "intent": "technique_footwork"},
+  {"text": "Cách thủ cầu phản tạt nhanh trên lưới", "intent": "technique_footwork"},
+  {"text": "Kỹ thuật chém cầu cắt cầu đánh lừa đối thủ", "intent": "technique_footwork"},
+  {"text": "Di chuyển bộ pháp chân khi lùi về sau sân", "intent": "technique_footwork"},
+  {"text": "Luyện tập cổ tay để đập cầu uy lực hơn", "intent": "technique_footwork"},
+  {"text": "Cách xoay cổ tay khi đánh cầu trái tay", "intent": "technique_footwork"},
+
+  {"text": "Cách khởi động đúng cách trước khi vào sân đánh cầu", "intent": "injury_warmup"},
+  {"text": "Bị lật sơ mi cổ chân thì xử lý sơ cứu thế nào", "intent": "injury_warmup"},
+  {"text": "Đánh cầu lông hay bị đau khớp gối thì làm sao", "intent": "injury_warmup"},
+  {"text": "Cách phòng tránh chấn thương khớp vai khi đập cầu", "intent": "injury_warmup"},
+  {"text": "Bài tập giãn cơ sau khi thi đấu cầu lông", "intent": "injury_warmup"},
+  {"text": "Bị căng cơ bắp chân chuột rút khi thi đấu", "intent": "injury_warmup"},
+  {"text": "Có nên mang bó gối và băng cổ chân khi chơi không", "intent": "injury_warmup"},
+  {"text": "Bị đau cổ tay sau buổi tập cầu lông", "intent": "injury_warmup"},
+  {"text": "Khởi động bao nhiêu phút trước trận đấu", "intent": "injury_warmup"},
+  {"text": "Cách ép dẻo cơ đùi và cơ háng khi đánh cầu", "intent": "injury_warmup"}
 ]
