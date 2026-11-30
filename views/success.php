@@ -28,6 +28,22 @@ $isVietQr = ($paymentMethod === 'vietqr');
 $bPrice = (float)($bookingData['total_price'] ?? 0);
 $checkinCode = $bookingData['checkin_code'] ?? 'CKIN-XXXX';
 
+// Tra cứu giao dịch thực tế nếu đã thanh toán
+$realTrans = null;
+if ($isPaid && $bId > 0) {
+    try {
+        if (!isset($db)) {
+            $database = new Database();
+            $db = $database->getConnection();
+        }
+        $tStmt = $db->prepare("SELECT * FROM payment_transactions WHERE booking_id = ? ORDER BY id DESC LIMIT 1");
+        $tStmt->execute([$bId]);
+        $realTrans = $tStmt->fetch(PDO::FETCH_ASSOC);
+    } catch (\Exception $e) {}
+}
+$displayTransCode = $realTrans['transaction_code'] ?? ('MB_' . $bId . '_OK');
+$displayPaidAt = $realTrans ? date('H:i:s d/m/Y', strtotime($realTrans['created_at'])) : date('H:i:s d/m/Y');
+
 require_once __DIR__ . '/../config/payment.php';
 $bMemo = 'SMASH ' . $bId;
 $realVietQrUrl = generateVietQrUrl($bPrice, $bMemo);
@@ -152,6 +168,14 @@ $realVietQrUrl = generateVietQrUrl($bPrice, $bMemo);
                                 <span class="text-white/50">Mã đơn đặt:</span>
                                 <span class="font-mono font-bold text-cyan-300">#<?php echo $bId; ?></span>
                             </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-white/50">Mã giao dịch:</span>
+                                <span class="font-mono font-bold text-[#d8ff3e]"><?php echo htmlspecialchars($displayTransCode); ?></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-white/50">Thời gian nhận:</span>
+                                <span class="text-white/90"><?php echo htmlspecialchars($displayPaidAt); ?></span>
+                            </div>
                         </div>
                     </div>
 
@@ -274,6 +298,9 @@ $realVietQrUrl = generateVietQrUrl($bPrice, $bMemo);
         // 5. Thay đổi khung QR thành Biên Lai Thanh Toán (Ẩn hoàn toàn ảnh QR)
         const container = document.getElementById('vietqr-container');
         if (container) {
+            const finalTransCode = transCode || ('MB_' + bookingId + '_OK');
+            const finalPaidAt = paidAt || new Date().toLocaleTimeString('vi-VN') + ' ' + new Date().toLocaleDateString('vi-VN');
+
             container.className = 'mb-6 p-5 border-2 border-emerald-500/60 rounded-2xl bg-emerald-950/30 text-center relative overflow-hidden transition-all duration-300 shadow-[0_0_30px_rgba(16,185,129,0.25)]';
             container.innerHTML = `
                 <div class="py-2">
@@ -293,12 +320,16 @@ $realVietQrUrl = generateVietQrUrl($bPrice, $bMemo);
                             <span class="font-bold text-white"><?php echo SMASHHUB_BANK_ID; ?> (Napas 24/7)</span>
                         </div>
                         <div class="flex justify-between items-center">
+                            <span class="text-white/50">Mã đơn đặt:</span>
+                            <span class="font-mono font-bold text-cyan-300">#` + bookingId + `</span>
+                        </div>
+                        <div class="flex justify-between items-center">
                             <span class="text-white/50">Mã giao dịch:</span>
-                            <span class="font-mono font-bold text-cyan-300">\${transCode || 'MB_NAPAS_247'}</span>
+                            <span class="font-mono font-bold text-[#d8ff3e]">` + finalTransCode + `</span>
                         </div>
                         <div class="flex justify-between items-center">
                             <span class="text-white/50">Thời gian nhận:</span>
-                            <span class="text-white/90">\${paidAt || 'Vừa xong'}</span>
+                            <span class="text-white/90">` + finalPaidAt + `</span>
                         </div>
                     </div>
                 </div>
