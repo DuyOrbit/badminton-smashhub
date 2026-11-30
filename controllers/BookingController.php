@@ -207,7 +207,7 @@ class BookingController {
                         'services_note' => $booking->services_note,
                         'checkin_code' => $booking->checkin_code
                     ];
-                    header("Location: index.php?action=success");
+                    header("Location: index.php?action=success&id={$newBookingId}");
                     exit;
                 } else {
                     $db->rollBack();
@@ -336,7 +336,6 @@ class BookingController {
         }
 
         $isPaid = ($bData['payment_status'] === 'paid');
-        $isConfirmed = ($bData['status'] === 'confirmed' || $bData['status'] === 'completed');
 
         // Check xem co giao dich thuc te trong payment_transactions khong
         $transStmt = $db->prepare("SELECT * FROM payment_transactions WHERE booking_id = ? ORDER BY id DESC LIMIT 1");
@@ -345,7 +344,7 @@ class BookingController {
 
         echo json_encode([
             'success' => true,
-            'is_paid' => $isPaid || $isConfirmed,
+            'is_paid' => $isPaid,
             'payment_status' => $bData['payment_status'],
             'status' => $bData['status'],
             'booking_id' => (int)$booking_id,
