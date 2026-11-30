@@ -1707,15 +1707,52 @@ function openSplitPaymentModal(ticketId, myPay, pitchName, oppName) {
     document.getElementById('modalMyPayText').textContent = Number(myPay).toLocaleString('vi-VN') + 'đ';
     document.getElementById('modalQrAmount').textContent = Number(myPay).toLocaleString('vi-VN') + 'đ';
     
-    const qrContentStr = `SMART_TICK_${ticketId}`;
+    const qrContentStr = `SMASH TICKET ${ticketId}`;
     document.getElementById('modalQrContent').textContent = qrContentStr;
-    document.getElementById('modalQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=BADMINTON_SPLIT_${ticketId}_${myPay}`;
+    const realQrUrl = `https://img.vietqr.io/image/MB-0384729182-compact2.png?amount=${encodeURIComponent(myPay)}&addInfo=${encodeURIComponent(qrContentStr)}&accountName=NGUYEN+HOANG+DUY`;
+    document.getElementById('modalQrImg').src = realQrUrl;
     
     switchPaymentTab('vietqr');
     document.getElementById('splitPaymentModal').classList.remove('hidden');
+
+    // Bat dau polling tu dong bat giao dich ngan hang
+    startSplitTicketPolling(ticketId);
+}
+
+let splitPollTimer = null;
+function startSplitTicketPolling(ticketId) {
+    if (splitPollTimer) clearInterval(splitPollTimer);
+    splitPollTimer = setInterval(() => {
+        if (!currentPayTicketId || currentPayTicketId !== ticketId) {
+            clearInterval(splitPollTimer);
+            return;
+        }
+
+        fetch('index.php?action=api_check_booking_status&ticket_id=' + encodeURIComponent(ticketId))
+            .then(r => r.json())
+            .then(res => {
+                if (res.success && res.is_paid) {
+                    clearInterval(splitPollTimer);
+                    const btn = document.getElementById('btnSimulateSplit');
+                    if (btn) {
+                        btn.className = 'w-full bg-emerald-500/20 text-emerald-300 font-bold py-3 px-4 rounded-xl text-xs uppercase cursor-default';
+                        btn.innerHTML = '✅ ĐÃ NHẬN CHUYỂN KHOẢN 50% THÀNH CÔNG!';
+                    }
+                    if (window.showToast) {
+                        window.showToast('🎉 Đã nhận chuyển khoản VietQR thành công!', 'success');
+                    }
+                    setTimeout(() => {
+                        closeSplitPaymentModal();
+                        window.location.reload();
+                    }, 1000);
+                }
+            })
+            .catch(err => console.error('Ticket polling err:', err));
+    }, 1500);
 }
 
 function closeSplitPaymentModal() {
+    if (splitPollTimer) clearInterval(splitPollTimer);
     document.getElementById('splitPaymentModal').classList.add('hidden');
     currentPayTicketId = null;
 }

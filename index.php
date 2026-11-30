@@ -347,6 +347,14 @@ switch ($action) {
         $controller = new BookingController();
         $controller->simulatePayment();
         break;
+    case 'api_check_booking_status':
+        $controller = new BookingController();
+        $controller->apiCheckBookingPaymentStatus();
+        break;
+    case 'api_payment_webhook':
+        $controller = new BookingController();
+        $controller->apiPaymentWebhook();
+        break;
     case 'book':
         requireAuth();
         $controller = new BookingController();
@@ -433,6 +441,17 @@ switch ($action) {
         $controller = new AdminController();
         $controller->deleteUser();
         break;
+    case 'admin_payouts':
+        requireRole('admin');
+        $controller = new AdminController();
+        $controller->payouts();
+        break;
+    case 'admin_process_payout':
+        requireRole('admin');
+        verifyCsrfToken();
+        $controller = new AdminController();
+        $controller->processPayout();
+        break;
 
     // Owner Routes
     case 'owner_export_bookings':
@@ -444,6 +463,17 @@ switch ($action) {
         requireRole('owner');
         $controller = new OwnerController();
         $controller->dashboard();
+        break;
+    case 'owner_revenue':
+        requireRole('owner');
+        $controller = new OwnerController();
+        $controller->revenue();
+        break;
+    case 'owner_request_payout':
+        requireRole('owner');
+        verifyCsrfToken();
+        $controller = new OwnerController();
+        $controller->requestPayout();
         break;
     case 'owner_schedule':
         requireRole('owner');

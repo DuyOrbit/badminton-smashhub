@@ -249,5 +249,100 @@ class AdminController {
         header("Location: index.php?action=admin_users");
         exit;
     }
+
+    /**
+     * Quan Ly Yeu Cau Chi Tra Doanh Thu Cho Chu San (Platform Payouts Management)
+     */
+    public function payouts() {
+        $database = new Database();
+        $db = $database->getConnection();
+
+        $query = "SELECT pr.*, u.name as owner_name, u.phone as owner_phone, u.username as owner_username,
+                         (SELECT COUNT(*) FROM pitches WHERE owner_id = pr.owner_id) as pitch_count
+                  FROM payout_requests pr
+                  JOIN users u ON pr.owner_id = u.id
+                  ORDER BY CASE WHEN pr.status = 'pending' THEN 0 ELSE 1 END, pr.created_at DESC";
+        $stmt = $db->query($query);
+        $requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Tong tien da chi tra va dang cho duyet
+        $statQuery = "SELECT 
+                        SUM(CASE WHEN status = 'completed' THEN amount ELSE 0 END) as total_paid,
+                        SUM(CASE WHEN status = 'pending' THEN amount ELSE 0 END) as total_pending,
+                        COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_count
+                      FROM payout_requests";
+        $statRow = $db->query($statQuery)->fetch(PDO::FETCH_ASSOC);
+
+        $totalPaid = (float)($statRow['total_paid'] ?? 0);
+        $totalPending = (float)($statRow['total_pending'] ?? 0);
+        $pendingCount = (int)($statRow['pending_count'] ?? 0);
+
+        $page_title = "Quản Lý Đối Soát & Chi Trả Doanh Thu Cho Chủ Sân";
+        $content = "admin/payouts.php";
+        require_once "views/layout.php";
+    }
+
+    /**
+     * Admin Duyet Yeu Cau Rut Tien (Hoac Tu Choi)
+     */
+    public function processPayout() {
+        $database = new Database();
+        $db = $database->getConnection();
+
+        $requestId = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
+        $status = $_POST['status'] ?? $_GET['status'] ?? '';
+        $note = trim($_POST['admin_note'] ?? '');
+
+        $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) || isset($_POST['is_ajax']);
+
+        if (!$requestId || !in_array($status, ['completed', 'rejected'])) {
+            $msg = 'Tham số không hợp lệ.';
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            header("Location: index.php?action=admin_payouts&error=" . urlencode($msg));
+            exit;
+        }
+
+        $pStmt = $db->prepare("SELECT * FROM payout_requests WHERE id = ? LIMIT 1");
+        $pStmt->execute([$requestId]);
+        $pReq = $pStmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$pReq) {
+            $msg = 'Không tìm thấy yêu cầu chi trả.';
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            header("Location: index.php?action=admin_payouts&error=" . urlencode($msg));
+            exit;
+        }
+
+        $up = $db->prepare("UPDATE payout_requests SET status = ?, admin_note = ?, processed_at = NOW() WHERE id = ?");
+        $up->execute([$status, $note ?: ($status === 'completed' ? 'Admin đã chuyển khoản thành công' : 'Yêu cầu bị từ chối'), $requestId]);
+
+        // Gui thong bao cho chu san
+        try {
+            $notiTitle = ($status === 'completed') ? 'ĐÃ CHI TRẢ DOANH THU THÀNH CÔNG' : 'YÊU CẦU RÚT TIỀN BỊ TỪ CHỐI';
+            $notiMsg = ($status === 'completed')
+                ? "Sàn SmashHub đã chi trả thành công " . number_format($pReq['amount'], 0, ',', '.') . "đ về tài khoản ngân hàng {$pReq['bank_name']} của bạn."
+                : "Yêu cầu rút " . number_format($pReq['amount'], 0, ',', '.') . "đ của bạn bị từ chối. Lý do: " . ($note ?: 'Vui lòng liên hệ Admin.');
+
+            $db->prepare("INSERT INTO notifications (user_id, title, message, type, related_id) VALUES (?, ?, ?, 'payout_result', ?)")
+               ->execute([$pReq['owner_id'], $notiTitle, $notiMsg, $requestId]);
+        } catch (\Exception $e) {}
+
+        $msg = ($status === 'completed') ? 'Đã duyệt chi trả thành công!' : 'Đã từ chối yêu cầu chi trả.';
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['success' => true, 'message' => $msg, 'status' => $status], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        header("Location: index.php?action=admin_payouts&msg=" . urlencode($msg));
+        exit;
+    }
 }
 ?>

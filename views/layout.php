@@ -226,6 +226,9 @@ if (isset($_SESSION['user_id'])) {
                     <a href="index.php?action=admin_dashboard" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-bold bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 border border-purple-500/20 transition">
                         <span>🛡️ Admin Panel</span>
                     </a>
+                    <a href="index.php?action=admin_payouts" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-bold text-[#84939b] hover:bg-[#0b1116]/5 hover:text-white transition <?php echo ($current_action == 'admin_payouts') ? 'bg-purple-500/20 text-purple-200' : ''; ?>">
+                        <span>💰 Duyệt Chi Trả Sân</span>
+                    </a>
                     <a href="index.php?action=admin_users" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-bold text-[#84939b] hover:bg-[#0b1116]/5 hover:text-white transition">
                         <span>👥 QL Người Dùng</span>
                     </a>
@@ -239,6 +242,9 @@ if (isset($_SESSION['user_id'])) {
                 <?php elseif($user_role === 'owner'): ?>
                     <a href="index.php?action=owner_dashboard" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-bold bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/20 transition">
                         <span>📊 Dashboard Chủ Sân</span>
+                    </a>
+                    <a href="index.php?action=owner_revenue" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-bold text-[#84939b] hover:bg-[#0b1116]/5 hover:text-white transition <?php echo ($current_action == 'owner_revenue') ? 'bg-[#d8ff3e] text-[#0d1715]' : ''; ?>">
+                        <span>💰 Ví Tiền & Rút Tiền</span>
                     </a>
                     <a href="index.php?action=staff_dashboard" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-bold bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 border border-amber-500/20 transition">
                         <span>🎟️ Bàn Trực & Check-in</span>

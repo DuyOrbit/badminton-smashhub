@@ -69,24 +69,57 @@ $bookingData = isset($_SESSION['last_booking']) ? $_SESSION['last_booking'] : nu
             </div>
             
             <!-- Payment QR Section -->
-            <?php if(($bookingData['payment_method'] ?? '') == 'vietqr'): ?>
+            <?php 
+            if(($bookingData['payment_method'] ?? '') == 'vietqr'): 
+                require_once __DIR__ . '/../config/payment.php';
+                $bId = (int)($bookingData['booking_id'] ?? $bookingData['id'] ?? 0);
+                $bPrice = (float)($bookingData['total_price'] ?? 0);
+                $bMemo = 'SMASH ' . $bId;
+                $realVietQrUrl = generateVietQrUrl($bPrice, $bMemo);
+            ?>
             <div id="vietqr-container" class="mb-6 p-5 border-2 border-dashed border-cyan-500/40 rounded-2xl bg-cyan-950/20 text-center relative overflow-hidden transition-all duration-300">
                  <div class="flex items-center justify-between mb-3">
-                     <span class="text-xs font-black tracking-wider text-cyan-400 uppercase">Thanh Toán Trực Tuyến VietQR</span>
+                     <span class="text-xs font-black tracking-wider text-cyan-400 uppercase">Thanh Toán Trực Tuyến VietQR (NAPAS 24/7)</span>
                      <span id="payment-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse">
-                         ⏳ Chờ Quét Mã
+                         ⏳ Đang Chờ Quét Mã (Tự Động)
                      </span>
                  </div>
 
                  <div class="inline-block p-3 bg-white rounded-2xl shadow-xl border border-white/10 my-1">
-                    <img id="qr-image" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=BADMINTON_<?php echo urlencode($bookingData['checkin_code'] ?? 'CKIN'); ?>_<?php echo $bookingData['total_price']; ?>" alt="VietQR Code" class="h-36 w-36 object-contain mx-auto">
+                    <img id="qr-image" src="<?php echo htmlspecialchars($realVietQrUrl); ?>" alt="VietQR Code" class="h-44 w-44 object-contain mx-auto">
                  </div>
 
-                 <p class="text-xs text-white/70 mt-3 font-medium">Nội dung chuyển khoản: <span class="font-mono font-black text-[#d8ff3e]"><?php echo htmlspecialchars($bookingData['checkin_code'] ?? 'CKIN'); ?></span></p>
+                 <!-- Chi tiet tai khoan chuyen tien -->
+                 <div class="mt-3 p-3 bg-black/40 border border-white/10 rounded-xl text-left text-xs text-white/90 space-y-1.5 font-medium">
+                     <div class="flex justify-between items-center pb-1 border-b border-white/10">
+                         <span class="text-white/60">Ngân hàng nhận:</span>
+                         <strong class="text-[#d8ff3e]"><?php echo SMASHHUB_BANK_ID; ?> (Ngân hàng TMCP Quân Đội)</strong>
+                     </div>
+                     <div class="flex justify-between items-center pb-1 border-b border-white/10">
+                         <span class="text-white/60">Số tài khoản:</span>
+                         <span class="font-mono font-black text-white"><?php echo SMASHHUB_BANK_ACCOUNT; ?></span>
+                     </div>
+                     <div class="flex justify-between items-center pb-1 border-b border-white/10">
+                         <span class="text-white/60">Chủ tài khoản:</span>
+                         <span class="font-bold text-white"><?php echo SMASHHUB_BANK_HOLDER; ?></span>
+                     </div>
+                     <div class="flex justify-between items-center pb-1 border-b border-white/10">
+                         <span class="text-white/60">Số tiền:</span>
+                         <span class="font-black text-[#d8ff3e] text-sm"><?php echo number_format($bPrice, 0, ',', '.'); ?>đ</span>
+                     </div>
+                     <div class="flex justify-between items-center">
+                         <span class="text-white/60">Nội dung chuyển khoản:</span>
+                         <span class="font-mono font-black text-cyan-300 bg-cyan-950/40 px-2 py-0.5 rounded border border-cyan-500/30"><?php echo htmlspecialchars($bMemo); ?></span>
+                     </div>
+                 </div>
+
+                 <p class="text-[11px] text-white/60 mt-2.5">
+                     💡 <em>Mở bất kỳ App Ngân Hàng hoặc Ví Điện Tử quét mã QR trên. Hệ thống sẽ <strong>tự động kích hoạt đơn trong 1-3 giây</strong> ngay khi nhận được tiền!</em>
+                 </p>
 
                  <!-- Sandbox Simulation Button for Defense Demo -->
                  <div class="mt-4 pt-3 border-t border-white/10">
-                     <button type="button" id="btn-simulate-pay" onclick="simulateQrPayment(<?php echo (int)($bookingData['booking_id'] ?? 0); ?>)" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black py-2.5 px-4 text-xs uppercase tracking-wider shadow-lg transition transform hover:-translate-y-0.5 cursor-pointer">
+                     <button type="button" id="btn-simulate-pay" onclick="simulateQrPayment(<?php echo $bId; ?>)" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black py-2.5 px-4 text-xs uppercase tracking-wider shadow-lg transition transform hover:-translate-y-0.5 cursor-pointer">
                          <span>⚡</span> Mô Phỏng Quét QR Thành Công (Sandbox Demo)
                      </button>
                      <p class="text-[10px] text-white/40 mt-1.5 italic">* Dành cho buổi bảo vệ đồ án: Bấm để giả lập giao dịch ngân hàng thành công tức thì</p>
@@ -117,6 +150,48 @@ $bookingData = isset($_SESSION['last_booking']) ? $_SESSION['last_booking'] : nu
     </div>
 
     <script>
+    let pollInterval = null;
+
+    function applyPaymentSuccessUI(paidAt, transCode) {
+        const badge = document.getElementById('payment-status-badge');
+        const container = document.getElementById('vietqr-container');
+        const btn = document.getElementById('btn-simulate-pay');
+
+        if (badge) {
+            badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+            badge.innerHTML = '✅ ĐÃ THANH TOÁN THÀNH CÔNG (PAID)';
+        }
+        if (container) {
+            container.className = 'mb-6 p-5 border-2 border-emerald-500/60 rounded-2xl bg-emerald-950/30 text-center relative overflow-hidden transition-all duration-300 shadow-[0_0_30px_rgba(16,185,129,0.25)]';
+        }
+        if (btn) {
+            btn.className = 'w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500/30 text-emerald-300 font-bold py-2.5 px-4 text-xs uppercase cursor-default';
+            btn.disabled = true;
+            btn.innerHTML = '🎉 Giao Dịch Thành Công lúc ' + (paidAt || '');
+        }
+
+        if (window.showToast) {
+            window.showToast('🎉 Đã nhận chuyển khoản VietQR thành công! Đơn đặt sân đã được kích hoạt.', 'success');
+        }
+    }
+
+    // Tu dong Polling kiem tra bien dong so du moi 1.5 giay
+    function startRealtimePaymentPolling(bookingId) {
+        if (!bookingId) return;
+
+        pollInterval = setInterval(() => {
+            fetch('index.php?action=api_check_booking_status&id=' + encodeURIComponent(bookingId))
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.is_paid) {
+                        clearInterval(pollInterval);
+                        applyPaymentSuccessUI(data.paid_at, data.transaction_code);
+                    }
+                })
+                .catch(err => console.error('Polling error:', err));
+        }, 1500);
+    }
+
     function simulateQrPayment(bookingId) {
         if (!bookingId) {
             alert('Không tìm thấy mã đơn đặt sân.');
@@ -124,31 +199,19 @@ $bookingData = isset($_SESSION['last_booking']) ? $_SESSION['last_booking'] : nu
         }
 
         const btn = document.getElementById('btn-simulate-pay');
-        const badge = document.getElementById('payment-status-badge');
-        const container = document.getElementById('vietqr-container');
-
         btn.disabled = true;
         btn.innerHTML = '<span>⏳</span> Đang xác thực giao dịch ngân hàng...';
 
         fetch('index.php?action=api_simulate_payment', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-            },
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: 'booking_id=' + encodeURIComponent(bookingId)
         })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                // Success UI transformation
-                badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-                badge.innerHTML = '✅ ĐÃ THANH TOÁN (PAID)';
-
-                container.className = 'mb-6 p-5 border-2 border-emerald-500/60 rounded-2xl bg-emerald-950/30 text-center relative overflow-hidden transition-all duration-300 shadow-[0_0_30px_rgba(16,185,129,0.2)]';
-
-                btn.className = 'w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500/30 text-emerald-300 font-bold py-2.5 px-4 text-xs uppercase cursor-default';
-                btn.innerHTML = '🎉 Giao Dịch Thành Công lúc ' + (data.paid_at || '');
-
+                if (pollInterval) clearInterval(pollInterval);
+                applyPaymentSuccessUI(data.paid_at, data.transaction_code);
                 alert('🎉 XÁC NHẬN THANH TOÁN THÀNH CÔNG!\n\nHệ thống đã nhận được tiền qua VietQR. Mã đơn và lịch thi đấu của bạn đã được chốt chính thức.');
             } else {
                 alert('Có lỗi: ' + (data.message || 'Không thể cập nhật'));
@@ -163,6 +226,13 @@ $bookingData = isset($_SESSION['last_booking']) ? $_SESSION['last_booking'] : nu
             btn.innerHTML = '<span>⚡</span> Thử lại';
         });
     }
+
+    // Khoi chay polling neu day la don VietQR
+    <?php if(($bookingData['payment_method'] ?? '') == 'vietqr' && ($bookingData['payment_status'] ?? '') != 'paid'): ?>
+    document.addEventListener('DOMContentLoaded', function() {
+        startRealtimePaymentPolling(<?php echo (int)($bId ?? 0); ?>);
+    });
+    <?php endif; ?>
     </script>
 </body>
 </html>

@@ -35,6 +35,8 @@ if (!defined('PAYMENT_SANDBOX')) {
     define('PAYMENT_SANDBOX', true);
 }
 
+require_once __DIR__ . '/payment.php';
+
 class Database {
     private $host = DB_HOST;
     private $port = DB_PORT;
@@ -318,6 +320,57 @@ class Database {
                 $this->dbh->exec("UPDATE user_scores SET points = 116, highest_points = 116 WHERE user_id = 13 AND points = 30");
                 $this->dbh->exec("UPDATE user_scores SET points = 84, highest_points = 100 WHERE user_id = 14 AND points = 0");
                 $this->dbh->exec("UPDATE user_scores SET points = 100, highest_points = GREATEST(highest_points, 100) WHERE points < 50");
+            } catch (\Exception $e) {}
+
+            // Auto-migrate Bank Account columns in users table (cho Chủ Sân nhận tiền đối soát)
+            try {
+                $this->dbh->exec("ALTER TABLE users ADD COLUMN bank_name VARCHAR(100) DEFAULT NULL");
+            } catch (\Exception $e) {}
+            try {
+                $this->dbh->exec("ALTER TABLE users ADD COLUMN bank_account VARCHAR(50) DEFAULT NULL");
+            } catch (\Exception $e) {}
+            try {
+                $this->dbh->exec("ALTER TABLE users ADD COLUMN bank_account_holder VARCHAR(100) DEFAULT NULL");
+            } catch (\Exception $e) {}
+
+            // Auto-migrate table payout_requests (Yêu cầu rút tiền & Đối soát của Chủ Sân)
+            try {
+                $this->dbh->exec("CREATE TABLE IF NOT EXISTS payout_requests (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    owner_id INT NOT NULL,
+                    amount DECIMAL(12,2) NOT NULL,
+                    fee DECIMAL(10,2) DEFAULT 0.00,
+                    net_amount DECIMAL(12,2) NOT NULL,
+                    bank_name VARCHAR(100) NOT NULL,
+                    bank_account VARCHAR(50) NOT NULL,
+                    account_holder VARCHAR(100) NOT NULL,
+                    status ENUM('pending', 'completed', 'rejected') DEFAULT 'pending',
+                    admin_note TEXT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    processed_at DATETIME NULL,
+                    INDEX idx_payout_owner (owner_id),
+                    INDEX idx_payout_status (status)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            } catch (\Exception $e) {}
+
+            // Auto-migrate table payment_transactions (Lịch sử giao dịch ngân hàng thời gian thực)
+            try {
+                $this->dbh->exec("CREATE TABLE IF NOT EXISTS payment_transactions (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    booking_id INT DEFAULT NULL,
+                    matchmaking_id INT DEFAULT NULL,
+                    ticket_id INT DEFAULT NULL,
+                    user_id INT DEFAULT NULL,
+                    gateway VARCHAR(50) DEFAULT 'VietQR',
+                    transaction_code VARCHAR(100) DEFAULT NULL,
+                    account_number VARCHAR(50) DEFAULT NULL,
+                    transfer_amount DECIMAL(12,2) NOT NULL,
+                    content TEXT DEFAULT NULL,
+                    status ENUM('success', 'failed', 'pending') DEFAULT 'success',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_trans_booking (booking_id),
+                    INDEX idx_trans_code (transaction_code)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
             } catch (\Exception $e) {}
         } catch (\Exception $e) {
             // Silently continue

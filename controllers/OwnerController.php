@@ -886,5 +886,148 @@ class OwnerController {
             exit;
         }
     }
+
+    /**
+     * Quan Ly Vi Doanh Thu & Doi Soat Chi Tra Cho Chu San (Platform Escrow & Settlement)
+     */
+    public function revenue() {
+        $database = new Database();
+        $db = $database->getConnection();
+        $owner_id = (int)$_SESSION['user_id'];
+
+        // 1. Thong tin tai khoan ngan hang cua chu san
+        $uStmt = $db->prepare("SELECT name, phone, bank_name, bank_account, bank_account_holder FROM users WHERE id = ?");
+        $uStmt->execute([$owner_id]);
+        $ownerUser = $uStmt->fetch(PDO::FETCH_ASSOC);
+
+        // 2. Tinh toan tong doanh thu tu cac don dat san cua cac san thuoc chu nay
+        $revQuery = "SELECT b.id, b.booking_date, b.start_time, b.end_time, b.total_price, b.payment_method, b.payment_status, b.status, b.created_at,
+                            p.name as pitch_name, u.name as customer_name
+                     FROM bookings b
+                     JOIN pitches p ON b.pitch_id = p.id
+                     LEFT JOIN users u ON b.user_id = u.id
+                     WHERE p.owner_id = ? AND b.status IN ('confirmed', 'completed')
+                     ORDER BY b.created_at DESC";
+        $revStmt = $db->prepare($revQuery);
+        $revStmt->execute([$owner_id]);
+        $bookings = $revStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $grossRevenue = 0.0;
+        foreach ($bookings as $b) {
+            $grossRevenue += (float)$b['total_price'];
+        }
+
+        $commissionRate = defined('PLATFORM_COMMISSION_RATE') ? PLATFORM_COMMISSION_RATE : 0.05; // 5%
+        $platformFee = $grossRevenue * $commissionRate;
+        $netRevenue = $grossRevenue - $platformFee;
+
+        // 3. Tong tien da rut va dang cho duyet
+        $pStmt = $db->prepare("SELECT * FROM payout_requests WHERE owner_id = ? ORDER BY created_at DESC");
+        $pStmt->execute([$owner_id]);
+        $payoutRequests = $pStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $totalWithdrawn = 0.0;
+        $totalPendingPayout = 0.0;
+        foreach ($payoutRequests as $pr) {
+            if ($pr['status'] === 'completed') {
+                $totalWithdrawn += (float)$pr['amount'];
+            } elseif ($pr['status'] === 'pending') {
+                $totalPendingPayout += (float)$pr['amount'];
+            }
+        }
+
+        $availableBalance = max(0, $netRevenue - $totalWithdrawn - $totalPendingPayout);
+
+        $page_title = "Ví Doanh Thu & Đối Soát Chi Trả";
+        $content = "owner/revenue.php";
+        require_once "views/layout.php";
+    }
+
+    /**
+     * Chu San Gui Yeu Cau Rut Tien Ve Tai Khoan Ngan Hang Ca Nhan
+     */
+    public function requestPayout() {
+        $database = new Database();
+        $db = $database->getConnection();
+        $owner_id = (int)$_SESSION['user_id'];
+
+        $amount = (float)($_POST['amount'] ?? 0);
+        $bank_name = trim($_POST['bank_name'] ?? '');
+        $bank_account = trim($_POST['bank_account'] ?? '');
+        $account_holder = trim($_POST['account_holder'] ?? '');
+
+        $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) || isset($_POST['is_ajax']);
+
+        if ($amount <= 0 || empty($bank_name) || empty($bank_account) || empty($account_holder)) {
+            $msg = 'Vui lòng điền đầy đủ số tiền và thông tin tài khoản ngân hàng nhận tiền.';
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            header("Location: index.php?action=owner_revenue&error=" . urlencode($msg));
+            exit;
+        }
+
+        // Tinh toan so du kha dung hien tai de chong rut qua muc
+        $revQuery = "SELECT SUM(b.total_price) as gross 
+                     FROM bookings b 
+                     JOIN pitches p ON b.pitch_id = p.id 
+                     WHERE p.owner_id = ? AND b.status IN ('confirmed', 'completed')";
+        $revStmt = $db->prepare($revQuery);
+        $revStmt->execute([$owner_id]);
+        $gross = (float)($revStmt->fetchColumn() ?: 0);
+
+        $commissionRate = defined('PLATFORM_COMMISSION_RATE') ? PLATFORM_COMMISSION_RATE : 0.05;
+        $netRevenue = $gross * (1 - $commissionRate);
+
+        $pQuery = "SELECT SUM(CASE WHEN status = 'completed' THEN amount ELSE 0 END) as withdrawn,
+                          SUM(CASE WHEN status = 'pending' THEN amount ELSE 0 END) as pending
+                   FROM payout_requests WHERE owner_id = ?";
+        $pStmt = $db->prepare($pQuery);
+        $pStmt->execute([$owner_id]);
+        $pRow = $pStmt->fetch(PDO::FETCH_ASSOC);
+        $withdrawn = (float)($pRow['withdrawn'] ?: 0);
+        $pending = (float)($pRow['pending'] ?: 0);
+
+        $available = max(0, $netRevenue - $withdrawn - $pending);
+
+        if ($amount > $available) {
+            $msg = 'Số tiền yêu cầu (' . number_format($amount, 0, ',', '.') . 'đ) vượt quá số dư khả dụng (' . number_format($available, 0, ',', '.') . 'đ).';
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            header("Location: index.php?action=owner_revenue&error=" . urlencode($msg));
+            exit;
+        }
+
+        // Luu thong tin ngan hang mac dinh cho chu san
+        $uUp = $db->prepare("UPDATE users SET bank_name = ?, bank_account = ?, bank_account_holder = ? WHERE id = ?");
+        $uUp->execute([$bank_name, $bank_account, $account_holder, $owner_id]);
+
+        // Tao ban ghi yeu cau rut tien
+        $ins = $db->prepare("INSERT INTO payout_requests (owner_id, amount, fee, net_amount, bank_name, bank_account, account_holder, status) VALUES (?, ?, 0, ?, ?, ?, ?, 'pending')");
+        $ins->execute([$owner_id, $amount, $amount, $bank_name, $bank_account, $account_holder]);
+        $requestId = $db->lastInsertId();
+
+        // Gui thong bao chuong cho Admin
+        try {
+            $noti = $db->prepare("INSERT INTO notifications (user_id, title, message, type, related_id) 
+                                  SELECT id, 'YÊU CẦU RÚT TIỀN MỚI', ?, 'payout', ? FROM users WHERE role = 'admin'");
+            $notiMsg = "Chủ sân #{$owner_id} vừa gửi yêu cầu rút " . number_format($amount, 0, ',', '.') . "đ về ngân hàng {$bank_name}.";
+            $noti->execute([$notiMsg, $requestId]);
+        } catch (\Exception $e) {}
+
+        $msg = 'Gửi yêu cầu rút tiền thành công! Sàn SmashHub sẽ kiểm tra và đối soát chuyển khoản cho bạn trong vòng 24h.';
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['success' => true, 'message' => $msg, 'request_id' => $requestId], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        header("Location: index.php?action=owner_revenue&msg=" . urlencode($msg));
+        exit;
+    }
 }
 ?>

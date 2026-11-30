@@ -5,6 +5,7 @@
             <p class="mt-2 text-white/60">Quản lý sân cầu lông và doanh thu của bạn.</p>
         </div>
         <div class="flex flex-wrap gap-2.5">
+            <a href="index.php?action=owner_revenue" class="bg-[#d8ff3e] text-[#0b1116] hover:bg-[#bceb2f] px-4 py-2 rounded-xl text-sm font-black shadow-[2px_2px_0_#73940f] transition flex items-center gap-1.5">💰 Ví Tiền & Rút Tiền</a>
             <a href="index.php?action=staff_dashboard" class="bg-amber-500 hover:bg-amber-400 text-black px-4 py-2 rounded-xl text-sm font-bold shadow-none transition-colors flex items-center gap-1.5">🎟️ Bàn Trực & Check-in</a>
             <a href="index.php?action=owner_schedule" class="bg-blue-600 border border-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded-xl text-sm font-bold shadow-none transition-colors">Lịch Đặt Sân</a>
             <a href="index.php?action=owner_pitches" class="bg-[#121b21] border border-white/20 text-white/80 hover:bg-[#0b1116] px-4 py-2 rounded-xl text-sm font-bold shadow-none transition-colors">Quản Lý Sân</a>

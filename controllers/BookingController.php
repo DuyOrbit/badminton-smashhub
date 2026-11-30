@@ -268,6 +268,13 @@ class BookingController {
             if (isset($_SESSION['last_booking']) && $_SESSION['last_booking']['booking_id'] == $booking_id) {
                 $_SESSION['last_booking']['payment_status'] = 'paid';
             }
+
+            // Ghi log giao dich sandbox
+            try {
+                $tStmt = $db->prepare("INSERT INTO payment_transactions (booking_id, gateway, transaction_code, transfer_amount, content, status) VALUES (?, 'VietQR_Sandbox', ?, ?, ?, 'success')");
+                $tStmt->execute([$booking_id, 'SANDBOX_' . uniqid(), (float)($bData['total_price'] ?? 0), 'SMASH ' . $booking_id]);
+            } catch (\Exception $e) {}
+
             echo json_encode([
                 'success' => true,
                 'message' => 'Mô phỏng thanh toán VietQR thành công! Đơn đặt sân đã được xác nhận thanh toán trực tuyến.',
@@ -277,6 +284,214 @@ class BookingController {
             ], JSON_UNESCAPED_UNICODE);
         } else {
             echo json_encode(['success' => false, 'message' => 'Lỗi khi cập nhật trạng thái đơn đặt.'], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
+    /**
+     * API Kiem Tra Trang Thai Thanh Toan Don Dat San (Polling 1.5s thoi gian thuc)
+     */
+    public function apiCheckBookingPaymentStatus() {
+        header('Content-Type: application/json; charset=UTF-8');
+        $booking_id = $_GET['id'] ?? $_POST['booking_id'] ?? $_GET['booking_id'] ?? null;
+        $ticket_id = $_GET['ticket_id'] ?? $_POST['ticket_id'] ?? null;
+
+        $database = new Database();
+        $db = $database->getConnection();
+
+        // 1. Kiem tra theo Ticket Cáp Kèo (Split Bill 50/50)
+        if ($ticket_id) {
+            $tStmt = $db->prepare("SELECT mt.*, u.name as user_name FROM match_tickets mt JOIN users u ON mt.user_id = u.id WHERE mt.id = ? LIMIT 1");
+            $tStmt->execute([$ticket_id]);
+            $tData = $tStmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$tData) {
+                echo json_encode(['success' => false, 'message' => 'Không tìm thấy vé tìm đối'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+
+            $isPaid = ($tData['payment_status'] === 'paid');
+            echo json_encode([
+                'success' => true,
+                'ticket_id' => (int)$ticket_id,
+                'is_paid' => $isPaid,
+                'payment_status' => $tData['payment_status'],
+                'payment_method' => $tData['payment_method']
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        // 2. Kiem tra theo Booking Dat San Don
+        if (!$booking_id) {
+            echo json_encode(['success' => false, 'message' => 'Thiếu ID đơn đặt'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $booking = new Booking($db);
+        $bData = $booking->readOneWithPitchInfo($booking_id);
+
+        if (!$bData) {
+            echo json_encode(['success' => false, 'message' => 'Không tìm thấy đơn'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $isPaid = ($bData['payment_status'] === 'paid');
+        $isConfirmed = ($bData['status'] === 'confirmed' || $bData['status'] === 'completed');
+
+        // Check xem co giao dich thuc te trong payment_transactions khong
+        $transStmt = $db->prepare("SELECT * FROM payment_transactions WHERE booking_id = ? ORDER BY id DESC LIMIT 1");
+        $transStmt->execute([$booking_id]);
+        $trans = $transStmt->fetch(PDO::FETCH_ASSOC);
+
+        echo json_encode([
+            'success' => true,
+            'is_paid' => $isPaid || $isConfirmed,
+            'payment_status' => $bData['payment_status'],
+            'status' => $bData['status'],
+            'booking_id' => (int)$booking_id,
+            'total_price' => (float)$bData['total_price'],
+            'checkin_code' => $bData['checkin_code'],
+            'transaction_code' => $trans['transaction_code'] ?? null,
+            'gateway' => $trans['gateway'] ?? 'VietQR',
+            'paid_at' => $trans ? date('H:i:s d/m/Y', strtotime($trans['created_at'])) : ($isPaid ? date('H:i:s d/m/Y') : null)
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    /**
+     * API Webhook Nhan Thong Bao Bien Dong So Du Ngan Hang (SePay / Casso / Realtime Gateway)
+     * Tu dong cap nhat trang thai thanh toan khi khach chuyen khoan VietQR thanh cong!
+     */
+    public function apiPaymentWebhook() {
+        header('Content-Type: application/json; charset=UTF-8');
+
+        $inputRaw = file_get_contents('php://input');
+        $data = json_decode($inputRaw, true);
+        if (!is_array($data)) {
+            $data = $_POST;
+        }
+
+        $content = '';
+        $amount = 0.0;
+        $transCode = '';
+        $accountNo = '';
+        $gateway = 'VietQR';
+
+        if (isset($data['content']) || isset($data['transferAmount'])) {
+            // SePay format
+            $content = (string)($data['content'] ?? '');
+            $amount = (float)($data['transferAmount'] ?? 0);
+            $transCode = (string)($data['referenceCode'] ?? $data['id'] ?? uniqid('TXN_'));
+            $accountNo = (string)($data['accountNumber'] ?? '');
+            $gateway = (string)($data['gateway'] ?? 'SePay');
+        } elseif (isset($data['data']) && is_array($data['data']) && !empty($data['data'][0])) {
+            // Casso format
+            $item = $data['data'][0];
+            $content = (string)($item['description'] ?? '');
+            $amount = (float)($item['amount'] ?? 0);
+            $transCode = (string)($item['tid'] ?? $item['id'] ?? uniqid('TXN_'));
+            $accountNo = (string)($item['corresponsiveAccount'] ?? '');
+            $gateway = 'Casso';
+        } else {
+            // Generic custom webhook format
+            $content = (string)($data['content'] ?? $data['description'] ?? $data['memo'] ?? '');
+            $amount = (float)($data['amount'] ?? $data['transfer_amount'] ?? 0);
+            $transCode = (string)($data['transaction_code'] ?? $data['code'] ?? uniqid('TXN_'));
+            $accountNo = (string)($data['account_number'] ?? '');
+        }
+
+        if (empty($content) || $amount <= 0) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Nội dung hoặc số tiền giao dịch không hợp lệ.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $database = new Database();
+        $db = $database->getConnection();
+
+        // 1. Tim don booking thuong (Cu phap: SMASH <id> hoac CKIN<mã>)
+        $bookingId = null;
+        if (preg_match('/SMASH\s*(\d+)/i', $content, $m)) {
+            $bookingId = (int)$m[1];
+        } elseif (preg_match('/CKIN([A-Z0-9]+)/i', $content, $m)) {
+            $cCode = 'CKIN' . strtoupper($m[1]);
+            $stmt = $db->prepare("SELECT id FROM bookings WHERE checkin_code = ? LIMIT 1");
+            $stmt->execute([$cCode]);
+            $bookingId = (int)$stmt->fetchColumn();
+        }
+
+        // 2. Tim don split matchmaking (Cu phap: TICKET <id> hoac SMART_TICK_<id>)
+        $ticketId = null;
+        if (preg_match('/(?:TICKET|VE|SMART_TICK_)\s*(\d+)/i', $content, $mT)) {
+            $ticketId = (int)$mT[1];
+        }
+
+        $matched = false;
+
+        // Xu ly Booking don
+        if ($bookingId) {
+            $bStmt = $db->prepare("SELECT * FROM bookings WHERE id = ? LIMIT 1");
+            $bStmt->execute([$bookingId]);
+            $bookingRow = $bStmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($bookingRow) {
+                // Update payment_status = paid va status = confirmed
+                $upStmt = $db->prepare("UPDATE bookings SET payment_status = 'paid', status = 'confirmed' WHERE id = ?");
+                $upStmt->execute([$bookingId]);
+
+                // Ghi log giao dich
+                $tStmt = $db->prepare("INSERT INTO payment_transactions (booking_id, gateway, transaction_code, account_number, transfer_amount, content, status) VALUES (?, ?, ?, ?, ?, ?, 'success')");
+                $tStmt->execute([$bookingId, $gateway, $transCode, $accountNo, $amount, $content]);
+
+                $matched = true;
+            }
+        }
+
+        // Xu ly Matchmaking Ticket (Split Bill 50/50)
+        if ($ticketId) {
+            $tStmt = $db->prepare("SELECT * FROM match_tickets WHERE id = ? LIMIT 1");
+            $tStmt->execute([$ticketId]);
+            $ticketRow = $tStmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($ticketRow) {
+                $upT = $db->prepare("UPDATE match_tickets SET payment_status = 'paid', payment_method = 'vietqr' WHERE id = ?");
+                $upT->execute([$ticketId]);
+
+                // Check neu da co phong matchmaking thi update host_paid hoac guest_paid
+                $mStmt = $db->prepare("SELECT * FROM matchmaking WHERE (user_id = ? OR opponent_id = ?) AND status = 'open' ORDER BY id DESC LIMIT 1");
+                $mStmt->execute([$ticketRow['user_id'], $ticketRow['user_id']]);
+                if ($mRow = $mStmt->fetch(PDO::FETCH_ASSOC)) {
+                    if ((int)$mRow['user_id'] === (int)$ticketRow['user_id']) {
+                        $db->prepare("UPDATE matchmaking SET host_paid = 1 WHERE id = ?")->execute([$mRow['id']]);
+                    } elseif ((int)$mRow['opponent_id'] === (int)$ticketRow['user_id']) {
+                        $db->prepare("UPDATE matchmaking SET guest_paid = 1 WHERE id = ?")->execute([$mRow['id']]);
+                    }
+                }
+
+                $tStmt = $db->prepare("INSERT INTO payment_transactions (ticket_id, gateway, transaction_code, account_number, transfer_amount, content, status) VALUES (?, ?, ?, ?, ?, ?, 'success')");
+                $tStmt->execute([$ticketId, $gateway, $transCode, $accountNo, $amount, $content]);
+
+                $matched = true;
+            }
+        }
+
+        if ($matched) {
+            echo json_encode([
+                'success' => true,
+                'message' => 'Giao dịch ngân hàng đã được ghi nhận và đơn đã kích hoạt thành công!',
+                'booking_id' => $bookingId,
+                'ticket_id' => $ticketId,
+                'amount' => $amount
+            ], JSON_UNESCAPED_UNICODE);
+        } else {
+            // Ghi log giao dich de admin tra cuu doi soat
+            $tStmt = $db->prepare("INSERT INTO payment_transactions (gateway, transaction_code, account_number, transfer_amount, content, status) VALUES (?, ?, ?, ?, ?, 'pending')");
+            $tStmt->execute([$gateway, $transCode, $accountNo, $amount, $content]);
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Đã nhận thông báo nhưng chưa khớp mã đơn nào. Giao dịch đã được lưu để đối soát thủ công.'
+            ], JSON_UNESCAPED_UNICODE);
         }
         exit;
     }
