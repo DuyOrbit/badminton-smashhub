@@ -21,8 +21,8 @@ if (!function_exists('getPaymentEnv')) {
 // 1. Cấu hình Tài Khoản Ngân Hàng Nhận Tiền của Sàn SmashHub Pay (Admin)
 // Khách quét mã VietQR sẽ chuyển thẳng vào tài khoản ngân hàng này
 define('SMASHHUB_BANK_ID', getPaymentEnv(['SMASHHUB_BANK_ID', 'BANK_ID'], 'MB')); // MB, VCB, TCB, ACB, TPB, VPB, ICB...
-define('SMASHHUB_BANK_ACCOUNT', getPaymentEnv(['SMASHHUB_BANK_ACCOUNT', 'BANK_ACCOUNT'], '0384729182'));
-define('SMASHHUB_BANK_HOLDER', getPaymentEnv(['SMASHHUB_BANK_HOLDER', 'BANK_HOLDER'], 'NGUYEN HOANG DUY'));
+define('SMASHHUB_BANK_ACCOUNT', getPaymentEnv(['SMASHHUB_BANK_ACCOUNT', 'BANK_ACCOUNT'], '0368653018'));
+define('SMASHHUB_BANK_HOLDER', getPaymentEnv(['SMASHHUB_BANK_HOLDER', 'BANK_HOLDER'], 'NGUYEN DUY'));
 define('SMASHHUB_VIETQR_TEMPLATE', getPaymentEnv(['SMASHHUB_VIETQR_TEMPLATE', 'VIETQR_TEMPLATE'], 'compact2'));
 
 // 2. Tỷ lệ hoa hồng Sàn giữ lại (Commission: 5%)

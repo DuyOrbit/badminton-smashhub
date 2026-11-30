@@ -191,6 +191,12 @@ class Database {
     private function autoInitializeIfMissing() {
         if (!$this->dbh) return;
         try {
+            // Optimization: Fast return if database schema is already initialized and migrated
+            $stmtCheck = $this->dbh->query("SHOW TABLES LIKE 'payment_transactions'");
+            if ($stmtCheck && $stmtCheck->rowCount() > 0) {
+                return; // All tables & schema migrations are already completed!
+            }
+
             $stmt = $this->dbh->query("SHOW TABLES LIKE 'pitches'");
             if ($stmt && $stmt->rowCount() === 0) {
                 $sqlFiles = [
