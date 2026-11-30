@@ -2,6 +2,11 @@
 /**
  * Test Suite: Realtime VietQR Payment Webhook, Polling & Owner Payout System
  */
+putenv('SMASHHUB_BANK_ACCOUNT=0368653018');
+putenv('SMASHHUB_BANK_HOLDER=NGUYEN DUY');
+$_ENV['SMASHHUB_BANK_ACCOUNT'] = '0368653018';
+$_ENV['SMASHHUB_BANK_HOLDER'] = 'NGUYEN DUY';
+
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/payment.php';
 

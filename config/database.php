@@ -32,7 +32,8 @@ define('DB_PASS', $defaultPass);
 define('DB_NAME', $defaultName);
 
 if (!defined('PAYMENT_SANDBOX')) {
-    define('PAYMENT_SANDBOX', true);
+    $sandboxEnv = $getEnvVal(['PAYMENT_SANDBOX'], 'false');
+    define('PAYMENT_SANDBOX', filter_var($sandboxEnv, FILTER_VALIDATE_BOOLEAN));
 }
 
 require_once __DIR__ . '/payment.php';
@@ -191,10 +192,10 @@ class Database {
     private function autoInitializeIfMissing() {
         if (!$this->dbh) return;
         try {
-            // Optimization: Fast return if database schema is already initialized and migrated
-            $stmtCheck = $this->dbh->query("SHOW TABLES LIKE 'payment_transactions'");
+            // Fast return neu schema da duoc khoi tao va co unique key tren payment_transactions
+            $stmtCheck = $this->dbh->query("SHOW INDEX FROM payment_transactions WHERE Key_name = 'uniq_gateway_trans_code'");
             if ($stmtCheck && $stmtCheck->rowCount() > 0) {
-                return; // All tables & schema migrations are already completed!
+                return;
             }
 
             $stmt = $this->dbh->query("SHOW TABLES LIKE 'pitches'");
@@ -359,7 +360,7 @@ class Database {
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
             } catch (\Exception $e) {}
 
-            // Auto-migrate table payment_transactions (Lịch sử giao dịch ngân hàng thời gian thực)
+            // Auto-migrate table payment_transactions voi UNIQUE KEY (gateway, transaction_code)
             try {
                 $this->dbh->exec("CREATE TABLE IF NOT EXISTS payment_transactions (
                     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -368,16 +369,40 @@ class Database {
                     ticket_id INT DEFAULT NULL,
                     user_id INT DEFAULT NULL,
                     gateway VARCHAR(50) DEFAULT 'VietQR',
-                    transaction_code VARCHAR(100) DEFAULT NULL,
+                    transaction_code VARCHAR(100) NOT NULL,
                     account_number VARCHAR(50) DEFAULT NULL,
                     transfer_amount DECIMAL(12,2) NOT NULL,
                     content TEXT DEFAULT NULL,
                     status ENUM('success', 'failed', 'pending') DEFAULT 'success',
+                    admin_note TEXT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uniq_gateway_trans_code (gateway, transaction_code),
                     INDEX idx_trans_booking (booking_id),
                     INDEX idx_trans_code (transaction_code)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+                error_log("Loi tao bang payment_transactions: " . $e->getMessage());
+            }
+
+            // Safe ALTER cho bang da ton tai
+            try {
+                $colCheck = $this->dbh->query("SHOW COLUMNS FROM payment_transactions LIKE 'admin_note'");
+                if ($colCheck && $colCheck->rowCount() === 0) {
+                    $this->dbh->exec("ALTER TABLE payment_transactions ADD COLUMN admin_note TEXT NULL AFTER status");
+                }
+            } catch (\Exception $e) {
+                error_log("Loi them cot admin_note: " . $e->getMessage());
+            }
+
+            try {
+                $idxCheck = $this->dbh->query("SHOW INDEX FROM payment_transactions WHERE Key_name = 'uniq_gateway_trans_code'");
+                if ($idxCheck && $idxCheck->rowCount() === 0) {
+                    $this->dbh->exec("ALTER TABLE payment_transactions MODIFY transaction_code VARCHAR(100) NOT NULL");
+                    $this->dbh->exec("ALTER TABLE payment_transactions ADD UNIQUE KEY uniq_gateway_trans_code (gateway, transaction_code)");
+                }
+            } catch (\Exception $e) {
+                error_log("Loi them index uniq_gateway_trans_code: " . $e->getMessage());
+            }
         } catch (\Exception $e) {
             // Silently continue
         }

@@ -1,8 +1,8 @@
 <?php
 /**
  * SmashHub Payment & VietQR Gateway Configuration
- * Supporting Real Banking VietQR NAPAS 24/7 & Realtime Webhooks (SePay / Casso / Bank Transfer)
- * Model: Platform Escrow & Settlement (Sàn thu hộ và Đối soát cho Chủ Sân)
+ * Ho tro VietQR NAPAS 24/7 & Realtime Webhooks (SePay / Casso)
+ * Mo hinh: Platform Escrow & Settlement (San thu ho va Doi soat cho Chu San)
  */
 
 if (!function_exists('getPaymentEnv')) {
@@ -18,22 +18,29 @@ if (!function_exists('getPaymentEnv')) {
     }
 }
 
-// 1. Cấu hình Tài Khoản Ngân Hàng Nhận Tiền của Sàn SmashHub Pay (Admin)
-// Khách quét mã VietQR sẽ chuyển thẳng vào tài khoản ngân hàng này
-define('SMASHHUB_BANK_ID', getPaymentEnv(['SMASHHUB_BANK_ID', 'BANK_ID'], 'MB')); // MB, VCB, TCB, ACB, TPB, VPB, ICB...
-define('SMASHHUB_BANK_ACCOUNT', getPaymentEnv(['SMASHHUB_BANK_ACCOUNT', 'BANK_ACCOUNT'], '0368653018'));
-define('SMASHHUB_BANK_HOLDER', getPaymentEnv(['SMASHHUB_BANK_HOLDER', 'BANK_HOLDER'], 'NGUYEN DUY'));
+// 1. Che do mo phong thanh toan (Sandbox) - Mac dinh FALSE de bao ve production
+if (!defined('PAYMENT_SANDBOX')) {
+    $sandboxEnv = getPaymentEnv(['PAYMENT_SANDBOX'], 'false');
+    define('PAYMENT_SANDBOX', filter_var($sandboxEnv, FILTER_VALIDATE_BOOLEAN));
+}
+
+// 2. Cau hinh Tai Khoan Ngan Hang Nhan Tien cua San (Admin)
+// Bat buoc doc tu bien moi truong, khong dat gia tri mac dinh cung
+define('SMASHHUB_BANK_ID', getPaymentEnv(['SMASHHUB_BANK_ID', 'BANK_ID'], 'MB'));
+define('SMASHHUB_BANK_ACCOUNT', getPaymentEnv(['SMASHHUB_BANK_ACCOUNT', 'BANK_ACCOUNT'], ''));
+define('SMASHHUB_BANK_HOLDER', getPaymentEnv(['SMASHHUB_BANK_HOLDER', 'BANK_HOLDER'], ''));
 define('SMASHHUB_VIETQR_TEMPLATE', getPaymentEnv(['SMASHHUB_VIETQR_TEMPLATE', 'VIETQR_TEMPLATE'], 'compact2'));
 
-// 2. Tỷ lệ hoa hồng Sàn giữ lại (Commission: 5%)
+// 3. Ty le hoa hong San giu lai (Commission: 5%)
 define('PLATFORM_COMMISSION_RATE', 0.05);
 
-// 3. API Key xác thực Webhook SePay (nếu có, để chống giả mạo request)
+// 4. Khoa bao mat xac thuc Webhook tu SePay va Casso
 define('SEPAY_WEBHOOK_API_KEY', getPaymentEnv(['SEPAY_WEBHOOK_API_KEY', 'SEPAY_API_KEY'], ''));
+define('CASSO_WEBHOOK_TOKEN', getPaymentEnv(['CASSO_WEBHOOK_TOKEN', 'CASSO_TOKEN'], ''));
 
 /**
- * Sinh đường dẫn ảnh mã VietQR chuẩn quốc tế NAPAS 24/7 (VietQR.io)
- * App ngân hàng quét phát là tự động điền sẵn STK, Tên, Số tiền và Nội dung!
+ * Sinh duong dan anh ma VietQR chuan NAPAS 24/7
+ * Bat buoc co so tai khoan va ten chu tai khoan, neu thieu se ghi log canh bao va tra ve rong
  */
 function generateVietQrUrl($amount, $memo, $bankId = null, $accountNo = null, $accountName = null) {
     $bId = $bankId ?: SMASHHUB_BANK_ID;
@@ -41,8 +48,12 @@ function generateVietQrUrl($amount, $memo, $bankId = null, $accountNo = null, $a
     $accName = $accountName ?: SMASHHUB_BANK_HOLDER;
     $template = SMASHHUB_VIETQR_TEMPLATE;
 
-    // Giữ chữ và số, bỏ dấu tiếng Việt để nội dung chuẩn ngân hàng
-    $memoClean = preg_replace('/[^A-Za-z0-9\s]/', '', $memo);
+    if (empty($accNo) || empty($accName)) {
+        error_log("Canh bao VietQR: SMASHHUB_BANK_ACCOUNT hoac SMASHHUB_BANK_HOLDER chua duoc cau hinh trong bien moi truong.");
+        return '';
+    }
+
+    $memoClean = preg_replace('/[^A-Za-z0-9\s]/', '', (string)$memo);
     $memoClean = trim(preg_replace('/\s+/', ' ', $memoClean));
 
     return "https://img.vietqr.io/image/{$bId}-{$accNo}-{$template}.png"

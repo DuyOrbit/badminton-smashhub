@@ -1,10 +1,20 @@
 <?php
 /**
- * SmashHub - Bàn Điều Khiển Webhook Thanh Toán Offline (Webhook Simulator GUI)
- * Dùng để test mô phỏng SePay / Casso / Ngân hàng bắn Webhook về Localhost mà không cần Internet!
+ * SmashHub - Ban Dieu Khien Webhook Thanh Toan Offline (Webhook Simulator GUI)
+ * Dung de mo phong SePay / Casso ban Webhook trong moi truong Sandbox danh cho Admin
  */
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/config/payment.php';
+
+// Chan truy cap neu khong bat PAYMENT_SANDBOX hoac khong phai admin
+if (!defined('PAYMENT_SANDBOX') || !PAYMENT_SANDBOX || ($_SESSION['user_role'] ?? '') !== 'admin') {
+    http_response_code(403);
+    die('403 Forbidden: Chuc nang mo phong webhook chi kha dung khi PAYMENT_SANDBOX=true va dang nhap voi vai tro Admin.');
+}
 
 $database = new Database();
 $db = $database->getConnection();
@@ -142,7 +152,7 @@ try {
             <!-- CURL Command Generator -->
             <div class="bg-[#121b21] p-5 rounded-2xl border border-white/10 text-xs">
                 <h3 class="font-bold text-white uppercase text-[11px] mb-2 text-cyan-400">💡 Mẫu lệnh CURL cho PowerShell / Terminal:</h3>
-                <pre class="bg-black/60 p-3 rounded-xl font-mono text-[11px] text-white/80 overflow-x-auto select-all">curl -X POST "http://localhost/badminton/index.php?action=api_payment_webhook" -H "Content-Type: application/json" -d '{"gateway":"MBBank","transferAmount":100000,"content":"SMASH 1","accountNumber":"<?php echo SMASHHUB_BANK_ACCOUNT; ?>"}'</pre>
+                <pre class="bg-black/60 p-3 rounded-xl font-mono text-[11px] text-white/80 overflow-x-auto select-all">curl -X POST "http://localhost/badminton/index.php?action=api_payment_webhook" -H "Content-Type: application/json" -H "Authorization: Apikey <?php echo defined('SEPAY_WEBHOOK_API_KEY') ? SEPAY_WEBHOOK_API_KEY : ''; ?>" -d '{"gateway":"MBBank","transferAmount":100000,"content":"SMASH 1","accountNumber":"<?php echo defined('SMASHHUB_BANK_ACCOUNT') ? SMASHHUB_BANK_ACCOUNT : '0368653018'; ?>"}'</pre>
             </div>
         </div>
     </div>
@@ -182,7 +192,8 @@ try {
         fetch('index.php?action=api_payment_webhook', {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'Authorization': 'Apikey <?php echo defined("SEPAY_WEBHOOK_API_KEY") ? SEPAY_WEBHOOK_API_KEY : ""; ?>'
             },
             body: JSON.stringify(payload)
         })

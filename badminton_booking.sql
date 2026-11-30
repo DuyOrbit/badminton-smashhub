@@ -13,6 +13,8 @@
   -- --------------------------------------------------------
   -- Drop all existing tables cleanly
   -- --------------------------------------------------------
+  DROP TABLE IF EXISTS `payment_transactions`;
+  DROP TABLE IF EXISTS `payout_requests`;
   DROP TABLE IF EXISTS `club_posts`;
   DROP TABLE IF EXISTS `club_members`;
   DROP TABLE IF EXISTS `clubs`;
@@ -413,6 +415,50 @@
   INSERT INTO `club_posts` (`id`, `club_id`, `user_id`, `post_type`, `title`, `content`, `slot_needed`, `fee_per_slot`, `likes_count`, `created_at`) VALUES
   (1, 1, 16, 'recruitment', 'Tuyển 2 bạn vãng lai giao lưu tối Thứ 5', 'CLB cần tuyển 2 bạn trình độ Trung bình khá tham gia giao lưu tại sân Tân Phú Arena từ 19h - 21h. Nước nôi và cầu đầy đủ.', 2, 50000, 5, '2026-10-04 04:00:00'),
   (2, 2, 6, 'announcement', 'Lịch sinh hoạt tuần mới và giải nội bộ mini', 'Chào các thành viên, tuần này CLB sẽ tổ chức giải đôi nam nữ mini với phần thưởng hấp dẫn từ nhà tài trợ.', 0, 0, 8, '2026-10-04 05:00:00');
+
+  -- --------------------------------------------------------
+  -- Table `payout_requests`
+  -- --------------------------------------------------------
+  CREATE TABLE `payout_requests` (
+    `id` int NOT NULL AUTO_INCREMENT,
+    `owner_id` int NOT NULL,
+    `amount` decimal(12,2) NOT NULL,
+    `fee` decimal(10,2) DEFAULT '0.00',
+    `net_amount` decimal(12,2) NOT NULL,
+    `bank_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+    `bank_account` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+    `account_holder` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+    `status` enum('pending','completed','rejected') COLLATE utf8mb4_unicode_ci DEFAULT 'pending',
+    `admin_note` text COLLATE utf8mb4_unicode_ci,
+    `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `processed_at` datetime DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_payout_owner` (`owner_id`),
+    KEY `idx_payout_status` (`status`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+  -- --------------------------------------------------------
+  -- Table `payment_transactions`
+  -- --------------------------------------------------------
+  CREATE TABLE `payment_transactions` (
+    `id` int NOT NULL AUTO_INCREMENT,
+    `booking_id` int DEFAULT NULL,
+    `matchmaking_id` int DEFAULT NULL,
+    `ticket_id` int DEFAULT NULL,
+    `user_id` int DEFAULT NULL,
+    `gateway` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT 'VietQR',
+    `transaction_code` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+    `account_number` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+    `transfer_amount` decimal(12,2) NOT NULL,
+    `content` text COLLATE utf8mb4_unicode_ci,
+    `status` enum('success','failed','pending') COLLATE utf8mb4_unicode_ci DEFAULT 'success',
+    `admin_note` text COLLATE utf8mb4_unicode_ci,
+    `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uniq_gateway_trans_code` (`gateway`,`transaction_code`),
+    KEY `idx_trans_booking` (`booking_id`),
+    KEY `idx_trans_code` (`transaction_code`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
   SET FOREIGN_KEY_CHECKS = 1;
   -- ========================================================
