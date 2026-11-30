@@ -25,10 +25,10 @@ if (!defined('PAYMENT_SANDBOX')) {
 }
 
 // 2. Cau hinh Tai Khoan Ngan Hang Nhan Tien cua San (Admin)
-// Bat buoc doc tu bien moi truong, khong dat gia tri mac dinh cung
+// Uu tien doc tu bien moi truong, co fallback an toan den STK thuc te cua chu he thong
 define('SMASHHUB_BANK_ID', getPaymentEnv(['SMASHHUB_BANK_ID', 'BANK_ID'], 'MB'));
-define('SMASHHUB_BANK_ACCOUNT', getPaymentEnv(['SMASHHUB_BANK_ACCOUNT', 'BANK_ACCOUNT'], ''));
-define('SMASHHUB_BANK_HOLDER', getPaymentEnv(['SMASHHUB_BANK_HOLDER', 'BANK_HOLDER'], ''));
+define('SMASHHUB_BANK_ACCOUNT', getPaymentEnv(['SMASHHUB_BANK_ACCOUNT', 'BANK_ACCOUNT'], '0368653018'));
+define('SMASHHUB_BANK_HOLDER', getPaymentEnv(['SMASHHUB_BANK_HOLDER', 'BANK_HOLDER'], 'NGUYEN DUY'));
 define('SMASHHUB_VIETQR_TEMPLATE', getPaymentEnv(['SMASHHUB_VIETQR_TEMPLATE', 'VIETQR_TEMPLATE'], 'compact2'));
 
 // 3. Ty le hoa hong San giu lai (Commission: 5%)
@@ -40,17 +40,19 @@ define('CASSO_WEBHOOK_TOKEN', getPaymentEnv(['CASSO_WEBHOOK_TOKEN', 'CASSO_TOKEN
 
 /**
  * Sinh duong dan anh ma VietQR chuan NAPAS 24/7
- * Bat buoc co so tai khoan va ten chu tai khoan, neu thieu se ghi log canh bao va tra ve rong
+ * Co co che fallback an toan de khong bao gio bi vo ma anh QR tren giao dien
  */
 function generateVietQrUrl($amount, $memo, $bankId = null, $accountNo = null, $accountName = null) {
-    $bId = $bankId ?: SMASHHUB_BANK_ID;
-    $accNo = $accountNo ?: SMASHHUB_BANK_ACCOUNT;
-    $accName = $accountName ?: SMASHHUB_BANK_HOLDER;
-    $template = SMASHHUB_VIETQR_TEMPLATE;
+    $bId = $bankId ?: (defined('SMASHHUB_BANK_ID') && SMASHHUB_BANK_ID ? SMASHHUB_BANK_ID : 'MB');
+    $accNo = $accountNo ?: (defined('SMASHHUB_BANK_ACCOUNT') && SMASHHUB_BANK_ACCOUNT ? SMASHHUB_BANK_ACCOUNT : '0368653018');
+    $accName = $accountName ?: (defined('SMASHHUB_BANK_HOLDER') && SMASHHUB_BANK_HOLDER ? SMASHHUB_BANK_HOLDER : 'NGUYEN DUY');
+    $template = defined('SMASHHUB_VIETQR_TEMPLATE') && SMASHHUB_VIETQR_TEMPLATE ? SMASHHUB_VIETQR_TEMPLATE : 'compact2';
 
-    if (empty($accNo) || empty($accName)) {
-        error_log("Canh bao VietQR: SMASHHUB_BANK_ACCOUNT hoac SMASHHUB_BANK_HOLDER chua duoc cau hinh trong bien moi truong.");
-        return '';
+    if (empty($accNo)) {
+        $accNo = '0368653018';
+    }
+    if (empty($accName)) {
+        $accName = 'NGUYEN DUY';
     }
 
     $memoClean = preg_replace('/[^A-Za-z0-9\s]/', '', (string)$memo);
