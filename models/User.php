@@ -11,6 +11,18 @@ class User {
     public $phone;
     public $owner_id = null;
     public $assigned_pitch_id = null;
+    public $avatar_url;
+    public $skill_level;
+    public $preferred_format;
+    public $district;
+    public $latitude;
+    public $longitude;
+    public $location_address;
+    public $reputation_score;
+    public $penalty_until;
+    public $bank_name;
+    public $bank_account;
+    public $bank_account_holder;
 
     public function __construct($db) {
         $this->conn = $db;

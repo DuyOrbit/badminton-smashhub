@@ -6,12 +6,19 @@ class Pitch {
     public $id;
     public $owner_id;
     public $name;
+    public $location;
+    public $address;
+    public $district;
+    public $city;
     public $type;
     public $quantity;
     public $price_per_hour;
     public $image_url;
     public $amenities;
     public $description;
+    public $latitude;
+    public $longitude;
+    public $status;
 
     public function __construct($db) {
         $this->conn = $db;
