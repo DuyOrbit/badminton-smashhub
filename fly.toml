@@ -6,13 +6,6 @@ primary_region = 'sin'
 
 [build]
 
-[env]
-  SMASHHUB_BANK_ID = 'MB'
-  SMASHHUB_BANK_ACCOUNT = '0368653018'
-  SMASHHUB_BANK_HOLDER = 'NGUYEN DUY'
-  SMASHHUB_VIETQR_TEMPLATE = 'compact2'
-  PAYMENT_SANDBOX = 'false'
-
 [http_service]
   internal_port = 8080
   force_https = true

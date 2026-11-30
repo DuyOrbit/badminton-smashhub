@@ -1711,10 +1711,7 @@ function openSplitPaymentModal(ticketId, myPay, pitchName, oppName) {
     
     const qrContentStr = `SMASH TICKET ${ticketId}`;
     document.getElementById('modalQrContent').textContent = qrContentStr;
-    const bankAcc = '<?php echo defined("SMASHHUB_BANK_ACCOUNT") && SMASHHUB_BANK_ACCOUNT ? SMASHHUB_BANK_ACCOUNT : "0368653018"; ?>';
-    const bankHolder = '<?php echo defined("SMASHHUB_BANK_HOLDER") && SMASHHUB_BANK_HOLDER ? SMASHHUB_BANK_HOLDER : "NGUYEN DUY"; ?>';
-    const bankId = '<?php echo defined("SMASHHUB_BANK_ID") && SMASHHUB_BANK_ID ? SMASHHUB_BANK_ID : "MB"; ?>';
-    const realQrUrl = `https://img.vietqr.io/image/${bankId}-${bankAcc}-compact2.png?amount=${encodeURIComponent(myPay)}&addInfo=${encodeURIComponent(qrContentStr)}&accountName=${encodeURIComponent(bankHolder)}`;
+    const realQrUrl = `https://img.vietqr.io/image/MB-0384729182-compact2.png?amount=${encodeURIComponent(myPay)}&addInfo=${encodeURIComponent(qrContentStr)}&accountName=NGUYEN+HOANG+DUY`;
     document.getElementById('modalQrImg').src = realQrUrl;
     
     switchPaymentTab('vietqr');

@@ -203,11 +203,11 @@ $realVietQrUrl = generateVietQrUrl($bPrice, $bMemo);
                             </div>
                             <div class="flex justify-between items-center pb-1 border-b border-white/10">
                                 <span class="text-white/60">Số tài khoản:</span>
-                                <span class="font-mono font-black text-white"><?php echo defined('SMASHHUB_BANK_ACCOUNT') && SMASHHUB_BANK_ACCOUNT ? SMASHHUB_BANK_ACCOUNT : '0368653018'; ?></span>
+                                <span class="font-mono font-black text-white"><?php echo SMASHHUB_BANK_ACCOUNT; ?></span>
                             </div>
                             <div class="flex justify-between items-center pb-1 border-b border-white/10">
                                 <span class="text-white/60">Chủ tài khoản:</span>
-                                <span class="font-bold text-white"><?php echo defined('SMASHHUB_BANK_HOLDER') && SMASHHUB_BANK_HOLDER ? SMASHHUB_BANK_HOLDER : 'NGUYEN DUY'; ?></span>
+                                <span class="font-bold text-white"><?php echo SMASHHUB_BANK_HOLDER; ?></span>
                             </div>
                             <div class="flex justify-between items-center pb-1 border-b border-white/10">
                                 <span class="text-white/60">Số tiền:</span>

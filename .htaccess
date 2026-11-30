@@ -12,11 +12,6 @@ AddDefaultCharset UTF-8
     Require all denied
 </FilesMatch>
 
-# Chặn truy cập trực tiếp vào các công cụ mô phỏng webhook
-<FilesMatch "^(webhook_simulator\.php|simulate_webhook\.php)$">
-    Require all denied
-</FilesMatch>
-
 # Chặn truy cập thư mục .git và thư mục tests
 RedirectMatch 404 /\.git
 RedirectMatch 403 ^/tests(/.*)?$
