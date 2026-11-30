@@ -1193,11 +1193,13 @@ $allDistrictsList = [
                     </div>
                 </div>
 
-                <button type="button" id="btnSimulateSplit" onclick="simulateSplitPayment()" 
-                        class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black py-3 px-4 rounded-xl text-xs uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
-                    <span>⚡</span> Mô Phỏng Quét VietQR Thành Công (Demo Sandbox)
-                </button>
-                <p class="text-[10px] text-white/40 text-center italic">* Dành cho buổi bảo vệ đồ án: Bấm để giả lập giao dịch chuyển khoản 50% thành công ngay</p>
+                <div class="p-3 bg-black/40 border border-white/10 rounded-xl text-center space-y-1 text-xs">
+                    <div class="flex items-center justify-center gap-2 text-cyan-300 font-bold">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                        <span>Đang chờ bạn quét mã QR từ App ngân hàng...</span>
+                    </div>
+                    <p class="text-[11px] text-white/50">Hệ thống Napas 24/7 tự động xác nhận trong 1–3 giây ngay khi bạn chuyển tiền thành công!</p>
+                </div>
             </div>
 
             <!-- TAB 2: CASH -->
@@ -1780,8 +1782,10 @@ function switchPaymentTab(tab) {
 function simulateSplitPayment() {
     if (!currentPayTicketId) return;
     const btn = document.getElementById('btnSimulateSplit');
-    btn.disabled = true;
-    btn.innerHTML = '<span>⏳</span> Đang xác thực giao dịch chuyển khoản 50%...';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span> Đang xác thực giao dịch chuyển khoản 50%...';
+    }
 
     const params = new URLSearchParams();
     params.append('ticket_id', currentPayTicketId);
@@ -1796,21 +1800,27 @@ function simulateSplitPayment() {
     .then(r => r.json())
     .then(res => {
         if (res.success) {
-            btn.className = 'w-full bg-emerald-500/20 text-emerald-300 font-bold py-3 px-4 rounded-xl text-xs uppercase cursor-default';
-            btn.innerHTML = '✅ ĐÃ THANH TOÁN 50% THÀNH CÔNG!';
+            if (btn) {
+                btn.className = 'w-full bg-emerald-500/20 text-emerald-300 font-bold py-3 px-4 rounded-xl text-xs uppercase cursor-default';
+                btn.innerHTML = '✅ ĐÃ THANH TOÁN 50% THÀNH CÔNG!';
+            }
             setTimeout(() => {
                 closeSplitPaymentModal();
                 window.location.href = 'index.php?action=smart_match&msg=' + (res.status === 'fully_confirmed' ? 'fully_confirmed' : 'waiting_opponent_payment');
             }, 800);
         } else {
-            btn.disabled = false;
-            btn.innerHTML = '<span>⚡</span> Mô Phỏng Quét VietQR Thành Công (Demo Sandbox)';
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<span>⚡</span> Thử lại thanh toán';
+            }
             alert('Lỗi: ' + (res.message || 'Không thể ghi nhận thanh toán.'));
         }
     })
     .catch(err => {
-        btn.disabled = false;
-        btn.innerHTML = '<span>⚡</span> Mô Phỏng Quét VietQR Thành Công (Demo Sandbox)';
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>⚡</span> Thử lại thanh toán';
+        }
         alert('Lỗi kết nối máy chủ.');
     });
 }
