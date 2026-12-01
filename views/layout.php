@@ -413,55 +413,63 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     });
 
-    function fetchNotifications() {
-        fetch("index.php?action=api_get_unread_chat_count")
-        .then(res => res.json())
-        .then(data => {
-            const chatBadge = document.getElementById("chat-badge-global");
-            if (chatBadge) {
-                if (data.count > 0) {
-                    chatBadge.textContent = data.count;
-                    chatBadge.classList.remove("hidden");
-                } else {
-                    chatBadge.classList.add("hidden");
-                }
-            }
-        });
-        
-        fetch("index.php?action=api_get_notifications")
-        .then(res => res.json())
-        .then(data => {
-            if(data && data.length > 0) {
-                notifBadge.classList.remove("hidden");
-                notifPing.classList.remove("hidden");
-                notifList.innerHTML = "";
+    let notifInFlight = false;
+    function fetchNotifications(force = false) {
+        if (!force && document.hidden) return;
+        if (notifInFlight) return;
+        notifInFlight = true;
 
-                data.forEach(item => {
-                    let div = document.createElement("div");
-                    div.className = "p-4 border-b border-white/5 hover:bg-[#0b1116]/5 cursor-pointer transition";
-                    div.innerHTML = '<h4 class="text-xs font-bold text-white mb-1">' + escapeHtmlNotif(item.title) + '</h4><p class="text-[10px] text-white/60 line-clamp-2">' + escapeHtmlNotif(item.content) + '</p>';
-                    div.onclick = function() {
-                        fetch("index.php?action=api_read_notification", {
-                            method: "POST",
-                            headers: {"Content-Type": "application/x-www-form-urlencoded"},
-                            body: "id=" + item.id
-                        }).then(() => {
-                            if(item.link) window.location.href = item.link;
-                            else { fetchNotifications(); notifMenu.classList.add("hidden"); }
-                        });
-                    };
-                    notifList.appendChild(div);
-                });
-            } else {
-                notifBadge.classList.add("hidden");
-                notifPing.classList.add("hidden");
-                notifList.innerHTML = "<div class='p-4 text-center text-xs text-white/40'>Không có thông báo mới</div>";
-            }
+        Promise.all([
+            fetch("index.php?action=api_get_unread_chat_count")
+            .then(res => res.json())
+            .then(data => {
+                const chatBadge = document.getElementById("chat-badge-global");
+                if (chatBadge) {
+                    if (data.count > 0) {
+                        chatBadge.textContent = data.count;
+                        chatBadge.classList.remove("hidden");
+                    } else {
+                        chatBadge.classList.add("hidden");
+                    }
+                }
+            }),
+            fetch("index.php?action=api_get_notifications")
+            .then(res => res.json())
+            .then(data => {
+                if(data && data.length > 0) {
+                    notifBadge.classList.remove("hidden");
+                    notifPing.classList.remove("hidden");
+                    notifList.innerHTML = "";
+
+                    data.forEach(item => {
+                        let div = document.createElement("div");
+                        div.className = "p-4 border-b border-white/5 hover:bg-[#0b1116]/5 cursor-pointer transition";
+                        div.innerHTML = '<h4 class="text-xs font-bold text-white mb-1">' + escapeHtmlNotif(item.title) + '</h4><p class="text-[10px] text-white/60 line-clamp-2">' + escapeHtmlNotif(item.content) + '</p>';
+                        div.onclick = function() {
+                            fetch("index.php?action=api_read_notification", {
+                                method: "POST",
+                                headers: {"Content-Type": "application/x-www-form-urlencoded"},
+                                body: "id=" + item.id
+                            }).then(() => {
+                                if(item.link) window.location.href = item.link;
+                                else { fetchNotifications(true); notifMenu.classList.add("hidden"); }
+                            });
+                        };
+                        notifList.appendChild(div);
+                    });
+                } else {
+                    notifBadge.classList.add("hidden");
+                    notifPing.classList.add("hidden");
+                    notifList.innerHTML = "<div class='p-4 text-center text-xs text-white/40'>Không có thông báo mới</div>";
+                }
+            })
+        ]).finally(() => {
+            notifInFlight = false;
         });
     }
 
-    fetchNotifications();
-    setInterval(fetchNotifications, 30000);
+    setTimeout(() => fetchNotifications(true), 600);
+    setInterval(() => fetchNotifications(false), 45000);
 });
 
 // Global Zero-Reload Toast Notification
@@ -1005,7 +1013,7 @@ window.showToast = function(message, type = 'success') {
     let radarDismissed = false;
 
     function initNearbyRadar() {
-        if (radarDismissed) return;
+        if (radarDismissed || document.hidden) return;
         
         let userLat = null, userLng = null;
         if (navigator.geolocation) {
@@ -1208,7 +1216,7 @@ window.showToast = function(message, type = 'success') {
     };
 
     setTimeout(initNearbyRadar, 3500);
-    setInterval(initNearbyRadar, 45000);
+    setInterval(initNearbyRadar, 60000);
 })();
 </script>
 <?php endif; ?>

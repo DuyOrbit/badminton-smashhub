@@ -31,6 +31,7 @@ class User {
 
     private function ensureSchema() {
         if (!$this->conn) return;
+        if (class_exists('Database') && Database::hasVerifiedSchema('user_v1')) return;
         try {
             $cols = $this->conn->query("SHOW COLUMNS FROM " . $this->table_name)->fetchAll(PDO::FETCH_COLUMN);
             if (!in_array('owner_id', $cols)) {
@@ -38,6 +39,9 @@ class User {
             }
             if (!in_array('assigned_pitch_id', $cols)) {
                 $this->conn->exec("ALTER TABLE " . $this->table_name . " ADD COLUMN assigned_pitch_id INT NULL COMMENT 'ID của Cụm sân phụ trách'");
+            }
+            if (class_exists('Database')) {
+                Database::markVerifiedSchema('user_v1');
             }
         } catch (Exception $e) {}
     }

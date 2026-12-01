@@ -10,6 +10,7 @@ class Club {
 
     private function ensureSchema() {
         if (!$this->conn) return;
+        if (class_exists('Database') && Database::hasVerifiedSchema('club_v1')) return;
         try {
             $this->conn->exec("
                 CREATE TABLE IF NOT EXISTS clubs (
@@ -51,6 +52,9 @@ class Club {
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
             ");
+            if (class_exists('Database')) {
+                Database::markVerifiedSchema('club_v1');
+            }
         } catch (Exception $e) {}
     }
 

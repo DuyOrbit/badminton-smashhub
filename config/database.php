@@ -38,6 +38,10 @@ if (!defined('PAYMENT_SANDBOX')) {
 require_once __DIR__ . '/payment.php';
 
 class Database {
+    private static $sharedConn = null;
+    private static $sharedKey = null;
+    private static $schemaMemCache = [];
+
     private $host = DB_HOST;
     private $port = DB_PORT;
     private $user = DB_USER;
@@ -46,7 +50,43 @@ class Database {
     private $dbh;
     private $error;
 
+    /**
+     * Kiem tra schema da duoc xac minh trong request hien tai (hoac container voi DB cloud)
+     */
+    public static function hasVerifiedSchema($tag) {
+        if (isset(self::$schemaMemCache[$tag])) {
+            return true;
+        }
+        $host = defined('DB_HOST') ? DB_HOST : '127.0.0.1';
+        if ($host !== '127.0.0.1' && $host !== 'localhost') {
+            $flagFile = sys_get_temp_dir() . '/smashhub_schema_' . md5($host . '|' . (defined('DB_NAME') ? DB_NAME : '') . '|' . $tag) . '.ok';
+            if (file_exists($flagFile)) {
+                self::$schemaMemCache[$tag] = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Danh dau schema da ton tai de tranh lap lai SHOW COLUMNS / CREATE TABLE moi request
+     */
+    public static function markVerifiedSchema($tag) {
+        self::$schemaMemCache[$tag] = true;
+        $host = defined('DB_HOST') ? DB_HOST : '127.0.0.1';
+        if ($host !== '127.0.0.1' && $host !== 'localhost') {
+            $flagFile = sys_get_temp_dir() . '/smashhub_schema_' . md5($host . '|' . (defined('DB_NAME') ? DB_NAME : '') . '|' . $tag) . '.ok';
+            @file_put_contents($flagFile, '1');
+        }
+    }
+
     public function __construct() {
+        $connKey = $this->host . '|' . $this->port . '|' . $this->dbname . '|' . $this->user;
+        if (self::$sharedConn !== null && self::$sharedKey === $connKey) {
+            $this->dbh = self::$sharedConn;
+            return;
+        }
+
         // Set DSN with port & charset
         $dsn = 'mysql:host=' . $this->host . ';port=' . $this->port . ';dbname=' . $this->dbname . ';charset=utf8mb4';
         $options = array(
@@ -91,6 +131,8 @@ class Database {
             } catch (\Exception $tzEx) {}
             // Auto initialize database schema & tables if they do not exist yet
             $this->autoInitializeIfMissing();
+            self::$sharedConn = $this->dbh;
+            self::$sharedKey = $connKey;
         } catch (PDOException $e) {
             // Smart fallback for WAMP/XAMPP localhost (tries port 3307 if 3306 fails, or 3306 if 3307 fails)
             if (($this->host === '127.0.0.1' || $this->host === 'localhost') && ($this->port == '3306' || $this->port == '3307')) {
@@ -103,6 +145,8 @@ class Database {
                         $this->dbh->exec("SET time_zone = '+07:00'");
                     } catch (\Exception $tzEx) {}
                     $this->autoInitializeIfMissing();
+                    self::$sharedConn = $this->dbh;
+                    self::$sharedKey = $connKey;
                     return;
                 } catch (PDOException $altEx) {
                     // Fallback failed, continue to standard error handling
@@ -190,10 +234,14 @@ class Database {
      */
     private function autoInitializeIfMissing() {
         if (!$this->dbh) return;
+        if (self::hasVerifiedSchema('db_auto_init')) {
+            return;
+        }
         try {
             // Optimization: Fast return if database schema is already initialized and migrated
             $stmtCheck = $this->dbh->query("SHOW TABLES LIKE 'payment_transactions'");
             if ($stmtCheck && $stmtCheck->rowCount() > 0) {
+                self::markVerifiedSchema('db_auto_init');
                 return; // All tables & schema migrations are already completed!
             }
 
@@ -377,6 +425,7 @@ class Database {
                     INDEX idx_trans_booking (booking_id),
                     INDEX idx_trans_code (transaction_code)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                self::markVerifiedSchema('db_auto_init');
             } catch (\Exception $e) {}
         } catch (\Exception $e) {
             // Silently continue

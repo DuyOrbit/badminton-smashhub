@@ -3,14 +3,17 @@ class NotificationController {
     public function apiGet() {
         header("Content-Type: application/json; charset=UTF-8");
         if (!isset($_SESSION["user_id"])) {
+            if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
             echo json_encode([], JSON_UNESCAPED_UNICODE);
             exit;
         }
+        $userId = $_SESSION["user_id"];
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $database = new Database();
         $db = $database->getConnection();
         require_once "models/Notification.php";
         $notif = new Notification($db);
-        $stmt = $notif->getUnread($_SESSION["user_id"]);
+        $stmt = $notif->getUnread($userId);
         $notifications = $stmt->fetchAll(PDO::FETCH_ASSOC);
         echo json_encode($notifications, JSON_UNESCAPED_UNICODE);
     }

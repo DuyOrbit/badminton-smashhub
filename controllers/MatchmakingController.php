@@ -482,6 +482,10 @@ class MatchmakingController {
         $ticketId = (int)$_GET['id'];
         $currentUserId = (int)$_SESSION['user_id'];
         $currentUserRole = $_SESSION['user_role'] ?? 'user';
+        // Giai phong khoa session de cac API polling khac khong bi xep hang
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
 
         $database = new Database();
         $db = $database->getConnection();
@@ -733,6 +737,9 @@ class MatchmakingController {
         }
 
         $userId = (int)$_SESSION['user_id'];
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         $database = new Database();
         $db = $database->getConnection();
 

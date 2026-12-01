@@ -9,6 +9,8 @@ class MatchTicket {
     }
 
     private function ensureColumnsExist() {
+        if (!$this->conn) return;
+        if (class_exists('Database') && Database::hasVerifiedSchema('match_ticket_v1')) return;
         try {
             $check = $this->conn->query("SHOW COLUMNS FROM " . $this->table_name . " LIKE 'has_pitch'");
             if ($check && $check->rowCount() == 0) {
@@ -43,6 +45,9 @@ class MatchTicket {
                 KEY idx_target_status (target_user_id, status),
                 KEY idx_sender_target (sender_ticket_id, target_ticket_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            if (class_exists('Database')) {
+                Database::markVerifiedSchema('match_ticket_v1');
+            }
         } catch (Exception $e) {
             // Ignore if columns exist
         }

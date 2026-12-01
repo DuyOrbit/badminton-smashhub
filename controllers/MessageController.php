@@ -3,13 +3,16 @@ class MessageController {
         public function apiGetUnreadCount() {
         header('Content-Type: application/json; charset=UTF-8');
         if (!isset($_SESSION['user_id'])) {
+            if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
             echo json_encode(['count' => 0], JSON_UNESCAPED_UNICODE);
             exit;
         }
+        $userId = $_SESSION['user_id'];
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $database = new Database();
         $db = $database->getConnection();
         $stmt = $db->prepare("SELECT COUNT(*) as unread_count FROM messages WHERE receiver_id = ? AND is_read = 0");
-        $stmt->execute([$_SESSION['user_id']]);
+        $stmt->execute([$userId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         echo json_encode(['count' => (int)$row['unread_count']]);
         exit;
@@ -100,15 +103,19 @@ class MessageController {
     public function apiGet() {
         header('Content-Type: application/json; charset=UTF-8');
         if (!isset($_SESSION['user_id']) || !isset($_GET['user'])) {
+            if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
             echo json_encode([], JSON_UNESCAPED_UNICODE);
             exit;
         }
+
+        $userId = $_SESSION['user_id'];
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
         $database = new Database();
         $db = $database->getConnection();
         
         $msgModel = new Message($db);
-        $messages = $msgModel->getConversation($_SESSION['user_id'], $_GET['user'])->fetchAll(PDO::FETCH_ASSOC);
+        $messages = $msgModel->getConversation($userId, $_GET['user'])->fetchAll(PDO::FETCH_ASSOC);
         
         echo json_encode($messages, JSON_UNESCAPED_UNICODE);
         exit;

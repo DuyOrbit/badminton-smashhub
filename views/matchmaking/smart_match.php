@@ -2027,15 +2027,18 @@ async function ajaxRejectSwitchPitch(event, btn, ticketId) {
 document.addEventListener('DOMContentLoaded', function() {
     // Polling tự động kiểm tra cả ticket đang 'waiting' và 'matched' (chờ đối thủ trả tiền / đổi sân)
     const activeTicketCards = document.querySelectorAll('[id^="ticket-card-"], [id^="matched-card-"]');
+    const inFlightTickets = new Set();
     if (activeTicketCards.length > 0) {
         setInterval(() => {
+            if (document.hidden) return;
             activeTicketCards.forEach(card => {
                 let ticketId = card.getAttribute('data-matched-id');
                 if (!ticketId) {
                     ticketId = card.id.replace('ticket-card-', '').replace('matched-card-', '');
                 }
-                if (!ticketId) return;
+                if (!ticketId || inFlightTickets.has(ticketId)) return;
 
+                inFlightTickets.add(ticketId);
                 fetch(`index.php?action=api_check_ticket&id=${ticketId}`)
                     .then(r => r.json())
                     .then(data => {
@@ -2049,9 +2052,12 @@ document.addEventListener('DOMContentLoaded', function() {
                             }
                         }
                     })
-                    .catch(err => console.log('Polling check:', err));
+                    .catch(err => console.log('Polling check:', err))
+                    .finally(() => {
+                        inFlightTickets.delete(ticketId);
+                    });
             });
-        }, 3500);
+        }, 5000);
     }
 });
 </script>

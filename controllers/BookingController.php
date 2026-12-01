@@ -293,6 +293,9 @@ class BookingController {
      */
     public function apiCheckBookingPaymentStatus() {
         header('Content-Type: application/json; charset=UTF-8');
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         $booking_id = $_GET['id'] ?? $_POST['booking_id'] ?? $_GET['booking_id'] ?? null;
         $ticket_id = $_GET['ticket_id'] ?? $_POST['ticket_id'] ?? null;
 
@@ -363,6 +366,9 @@ class BookingController {
      */
     public function apiPaymentWebhook() {
         header('Content-Type: application/json; charset=UTF-8');
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
 
         // 1. Xac thuc nhe: Neu SEPAY_WEBHOOK_API_KEY co gia tri thi kiem tra header Authorization
         $expectedKey = defined('SEPAY_WEBHOOK_API_KEY') ? trim((string)SEPAY_WEBHOOK_API_KEY) : '';

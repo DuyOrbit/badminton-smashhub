@@ -28,6 +28,7 @@ class Booking {
 
     private function ensureSchema() {
         if (!$this->conn) return;
+        if (class_exists('Database') && Database::hasVerifiedSchema('booking_v1')) return;
         try {
             $cols = $this->conn->query("SHOW COLUMNS FROM " . $this->table_name)->fetchAll(PDO::FETCH_COLUMN);
             if (!in_array('booking_type', $cols)) {
@@ -38,6 +39,9 @@ class Booking {
             }
             if (!in_array('court_number', $cols)) {
                 $this->conn->exec("ALTER TABLE " . $this->table_name . " ADD COLUMN court_number INT DEFAULT 1 AFTER pitch_id");
+            }
+            if (class_exists('Database')) {
+                Database::markVerifiedSchema('booking_v1');
             }
         } catch (Exception $e) {}
     }
