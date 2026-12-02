@@ -593,7 +593,7 @@
                                         <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                         <p class="font-black text-sm text-white uppercase tracking-wide">Xác Nhận Kết Quả Kèo Đấu</p>
                                     </div>
-                                    <p class="text-[11px] text-center text-white/50 mb-3">Hệ thống áp dụng chuẩn Elo $K=32$ & thưởng +2 Uy tín Fair-Play</p>
+                                    <p class="text-[11px] text-center text-white/50 mb-3">Hệ thống áp dụng chuẩn Elo K=32 & thưởng +2 Uy tín Fair-Play</p>
                                     <div class="grid grid-cols-3 gap-2">
                                         <button type="submit" name="match_result" value="host_won" onclick="return confirm('Xác nhận CHỦ NHÀ THẮNG?\n\n- Chủ nhà (<?php echo htmlspecialchars($m['host_name']); ?>): <?php echo $hWonHost; ?> Elo\n- Đội khách (<?php echo htmlspecialchars($m['guest_name']); ?>): <?php echo $hWonGuest; ?> Elo\n- Cả hai nhận +2 điểm Uy tín Fair-Play');" class="bg-[#121b21] hover:bg-blue-600/30 text-blue-400 hover:text-white font-black py-2.5 px-1.5 rounded-lg border border-blue-500/30 transition-all text-center">
                                             <span class="block text-[11px] uppercase tracking-wider font-extrabold">Chủ Thắng</span>

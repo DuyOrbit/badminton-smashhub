@@ -839,7 +839,6 @@ function ajaxOwnerCheckinRegular(event, link, bookingId) {
 
     return false;
 }
-}
 
 function closeDetailModal() {
     document.getElementById('detailModal').classList.add('hidden');

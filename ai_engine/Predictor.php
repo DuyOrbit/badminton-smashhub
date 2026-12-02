@@ -83,11 +83,12 @@ class Predictor {
         // 3. Kiem tra nguong do tin cay & Lop bao ve linh vuc the thao (Domain Guard)
         // Sinh cau tra loi tu nhien, thong minh, dong vien va huong dan theo ho so nguoi dung
         $lowerMsg = mb_strtolower($msg, 'UTF-8');
+        $isExplicitOutOfScope = (bool)preg_match('/(giá vàng|chứng khoán|cổ phiếu|bitcoin|crypto|tiền ảo|tỷ giá|ngoại tệ|xổ số|vietlott|chính trị|nấu ăn|công thức nấu|bất động sản|giải toán|lập trình)/u', $lowerMsg);
         $hasSportDomainKeyword = (bool)preg_match('/(sân|vợt|cước|cầu|lưới|đan|căng|kg|lbs|thân|đũa|smash|đập|phát|giao|luật|chạm|đơn|đôi|giá|tiền|kèo|đối|bùng|elo|radar|rank|trận|tập|thể thao|thời tiết|nhiệt độ|nắng|mưa|thứ|ngày|hôm nay|mai|mốt|tuần|calor|mỡ|cân)/u', $lowerMsg);
         $isFalselyClassifiedTechnical = in_array($intent, ['racket_consult', 'rule_inquiry', 'split_bill_info']) && !$hasSportDomainKeyword;
 
         // Multi-Turn Context Tracking: Tiep noi intent tim san neu nguoi dung hoi gio/ngay lien tiep
-        if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['ai_dialog_state']['last_intent'])) {
+        if (!$isExplicitOutOfScope && session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['ai_dialog_state']['last_intent'])) {
             $lastIntent = $_SESSION['ai_dialog_state']['last_intent'];
             if ($lastIntent === 'find_pitch' && ($intent === 'out_of_scope' || $intent === 'calendar_schedule')) {
                 if (preg_match('/(thế|còn|khung giờ|\bgiờ\b|sân|trống|tối mai|sáng mai|chiều mai|\d{1,2}h)/u', $lowerMsg)) {
@@ -97,7 +98,7 @@ class Predictor {
             }
         }
 
-        if ($intent === 'out_of_scope' || $confidence < 0.50 || $isFalselyClassifiedTechnical) {
+        if ($isExplicitOutOfScope || $intent === 'out_of_scope' || $confidence < 0.50 || $isFalselyClassifiedTechnical) {
             $reply = GenerativeEngine::generateIntelligentConversation($msg, $userProfile, $recs, $confidence);
             $suggestions = GenerativeEngine::getDynamicSuggestions('out_of_scope', $entities, $recs);
 

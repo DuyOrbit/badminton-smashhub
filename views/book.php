@@ -713,7 +713,22 @@
             checkAvailability();
         });
 
-        // Initial load of daily slot grid on page open
-        loadDailySlots();
+        // Tu dong chon ngay/gio neu chuyen tu AI Copilot (?date=...&start=...&end=...)
+        const urlParams = new URLSearchParams(window.location.search);
+        const paramDate = urlParams.get('date');
+        const paramStart = urlParams.get('start');
+        const paramEnd = urlParams.get('end');
+        if (paramDate && dateInput) {
+            dateInput.value = paramDate;
+        }
+        if (paramStart && paramEnd && startTimeInput && endTimeInput) {
+            startTimeInput.value = paramStart.slice(0, 5);
+            endTimeInput.value = paramEnd.slice(0, 5);
+            calculatePrice();
+            checkAvailability();
+        } else {
+            // Initial load of daily slot grid on page open
+            loadDailySlots();
+        }
     });
 </script>
