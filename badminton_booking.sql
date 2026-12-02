@@ -50,6 +50,9 @@
     `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `owner_id` int DEFAULT NULL,
     `assigned_pitch_id` int DEFAULT NULL,
+    `bank_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+    `bank_account` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+    `bank_account_holder` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `username` (`username`)
   ) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

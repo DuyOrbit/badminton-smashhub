@@ -334,11 +334,15 @@ function submitPayout(e) {
     btn.innerText = 'Đang gửi...';
 
     var formData = new FormData(form);
+    if (!formData.has('csrf_token')) {
+        formData.append('csrf_token', window.csrfToken || '');
+    }
 
     fetch('index.php?action=owner_request_payout', {
         method: 'POST',
         headers: {
-            'X-Requested-With': 'XMLHttpRequest'
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-Token': window.csrfToken || ''
         },
         body: formData
     })

@@ -304,11 +304,13 @@ function processPayoutAjax(id, status, note) {
     formData.append('status', status);
     formData.append('admin_note', note || '');
     formData.append('is_ajax', '1');
+    formData.append('csrf_token', window.csrfToken || '');
 
     fetch('index.php?action=admin_process_payout', {
         method: 'POST',
         headers: {
-            'X-Requested-With': 'XMLHttpRequest'
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-Token': window.csrfToken || ''
         },
         body: formData
     })
