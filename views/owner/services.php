@@ -17,14 +17,29 @@
     </div>
 
     <?php if(isset($_GET['msg']) && $_GET['msg'] == 'created'): ?>
-        <div class="bg-green-500/100/20 border-l-4 border-green-500 p-4 rounded-r-xl">
-            <span class="text-green-800 font-bold text-sm">Đã thêm dịch vụ mới thành công!</span>
+        <div class="bg-green-500/20 border-l-4 border-green-500 p-4 rounded-r-xl">
+            <span class="text-green-300 font-bold text-sm">Đã thêm dịch vụ mới thành công!</span>
         </div>
     <?php endif; ?>
 
     <?php if(isset($_GET['msg']) && $_GET['msg'] == 'deleted'): ?>
-        <div class="bg-blue-500/100/20 border-l-4 border-blue-500 p-4 rounded-r-xl">
-            <span class="text-blue-800 font-bold text-sm">Đã xóa dịch vụ thành công!</span>
+        <div class="bg-blue-500/20 border-l-4 border-blue-500 p-4 rounded-r-xl">
+            <span class="text-blue-300 font-bold text-sm">Đã xóa dịch vụ thành công!</span>
+        </div>
+    <?php endif; ?>
+
+    <?php if(isset($_GET['error'])): ?>
+        <div class="bg-red-500/20 border-l-4 border-red-500 p-4 rounded-r-xl">
+            <span class="text-red-300 font-bold text-sm">
+                <?php
+                    $errMap = [
+                        'missing_pitch' => 'Vui lòng chọn cụm sân áp dụng cho dịch vụ!',
+                        'unauthorized_pitch' => 'Bạn không có quyền thêm dịch vụ cho cụm sân này!',
+                        'csrf_invalid' => 'Phiên làm việc hết hạn, vui lòng tải lại trang và thử lại!'
+                    ];
+                    echo $errMap[$_GET['error']] ?? 'Không thể thực hiện thao tác. Vui lòng thử lại!';
+                ?>
+            </span>
         </div>
     <?php endif; ?>
 
@@ -113,9 +128,22 @@
         </div>
 
         <form action="index.php?action=owner_store_service" method="POST" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'] ?? ''); ?>">
+            <div>
+                <label class="block text-sm font-bold text-white/80 mb-1">Cụm Sân Áp Dụng</label>
+                <select name="pitch_id" required class="w-full border-white/10 border p-3 rounded-xl bg-[#0b1116] focus:bg-[#121b21] text-sm text-white">
+                    <?php if(!empty($ownerPitches)): ?>
+                        <?php foreach($ownerPitches as $op): ?>
+                            <option value="<?php echo (int)$op['id']; ?>"><?php echo htmlspecialchars($op['name']); ?></option>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <option value="">-- Bạn chưa có cụm sân nào --</option>
+                    <?php endif; ?>
+                </select>
+            </div>
             <div>
                 <label class="block text-sm font-bold text-white/80 mb-1">Tên Dịch Vụ / Hàng Hóa</label>
-                <input type="text" name="name" required placeholder="Ví dụ: Vợt Yonex Astrox 88D (Thuê theo buổi)" class="w-full border-white/10 border p-3 rounded-xl bg-[#0b1116] focus:bg-[#121b21] text-sm">
+                <input type="text" name="name" required placeholder="Ví dụ: Nước tăng lực Sting dâu" class="w-full border-white/10 border p-3 rounded-xl bg-[#0b1116] focus:bg-[#121b21] text-sm text-white">
             </div>
 
             <div class="grid grid-cols-2 gap-4">

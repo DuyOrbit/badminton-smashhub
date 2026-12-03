@@ -638,6 +638,7 @@ class OwnerController {
 
         $service = new Service($db);
         if (($_SESSION['user_role'] ?? '') === 'admin') {
+            $ownerPitches = $pitch->readAll()->fetchAll(PDO::FETCH_ASSOC);
             $services = $service->readByPitch();
         } else {
             $pitchIds = array_map('intval', array_column($ownerPitches, 'id'));
