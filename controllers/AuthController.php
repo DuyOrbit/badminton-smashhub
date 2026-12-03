@@ -122,8 +122,9 @@ class AuthController {
                 $error = "Tên đăng nhập đã tồn tại. Vui lòng chọn tên khác.";
             } elseif ($user->phoneExists($phone)) {
                 $error = "Số điện thoại này đã được sử dụng cho tài khoản khác.";
-            } elseif ($user->create()) {
-                // Khoi tao 600 Elo mac dinh theo chinh sach dang ky
+            } elseif ($newUserId = $user->create()) {
+                $user->id = $newUserId;
+                // Khoi tao Elo mac dinh theo chinh sach dang ky
                 require_once 'models/Ranking.php';
                 $season = Ranking::getCurrentSeason();
                 $initEloStmt = $db->prepare("INSERT INTO user_scores (user_id, season, points, highest_points) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE points = points");

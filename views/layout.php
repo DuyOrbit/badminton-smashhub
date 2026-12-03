@@ -999,7 +999,7 @@ window.showToast = function(message, type = 'success') {
 
 <?php if (isset($_SESSION['user_id']) && ($_SESSION['user_role'] ?? 'user') === 'user'): ?>
 <!-- Nearby Player Radar Floating Widget -->
-<div id="nearbyRadarContainer" class="fixed bottom-6 left-6 z-40 max-w-sm w-full px-4 sm:px-0 pointer-events-none transition-all duration-500 transform -translate-x-full opacity-0">
+<div id="nearbyRadarContainer" class="fixed bottom-6 left-4 sm:left-6 z-[9999] max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none transition-all duration-500 transform -translate-x-full opacity-0">
     <div id="nearbyRadarCard" class="pointer-events-auto bg-[#121b21]/95 border border-[#d8ff3e]/40 rounded-2xl p-4 shadow-[0_15px_35px_rgba(0,0,0,0.6)] backdrop-blur-xl relative overflow-hidden">
         <div class="absolute -top-12 -left-12 w-28 h-28 bg-[#d8ff3e]/10 rounded-full blur-2xl pointer-events-none"></div>
         <div id="radarContent">

@@ -68,7 +68,8 @@ class User {
         $stmt->bindParam(":assigned_pitch_id", $this->assigned_pitch_id);
 
         if($stmt->execute()) {
-            return $this->conn->lastInsertId();
+            $this->id = $this->conn->lastInsertId();
+            return $this->id;
         }
         return false;
     }

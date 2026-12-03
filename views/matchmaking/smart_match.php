@@ -580,27 +580,27 @@ $allDistrictsList = [
                                 <div class="absolute -left-16 -bottom-16 w-44 h-44 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
 
                                 <!-- Top Status Bar -->
-                                <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-5 relative z-10">
-                                    <div class="flex items-center gap-2.5">
-                                        <span class="text-2xl animate-bounce">🔥</span>
-                                        <div>
+                                <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 pb-4 border-b border-white/10 mb-5 relative z-10">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <span class="text-2xl animate-bounce shrink-0">🔥</span>
+                                        <div class="min-w-0">
                                             <h4 class="font-black text-amber-400 text-lg uppercase tracking-wide">
                                                 ĐÃ TÌM THẤY ĐỐI THỦ PHÙ HỢP!
                                             </h4>
                                             <p class="text-xs text-white/60">Hai bên có thể Chat thỏa thuận trước khi bấm xác nhận & thanh toán chia đôi (50/50)</p>
                                         </div>
                                     </div>
-                                    <div>
+                                    <div class="shrink-0">
                                         <?php if($myConfirmed && !$oppConfirmed): ?>
-                                            <span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-black px-3 py-1.5 rounded-full uppercase tracking-wider animate-pulse flex items-center gap-1.5 shadow">
+                                            <span class="inline-flex items-center gap-1.5 whitespace-nowrap bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-black px-3 py-1.5 rounded-full uppercase tracking-wider animate-pulse shadow">
                                                 <span>⏳</span> Đang Chờ Đối Thủ Trả
                                             </span>
                                         <?php elseif(!$myConfirmed && $oppConfirmed): ?>
-                                            <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-black px-3 py-1.5 rounded-full uppercase tracking-wider animate-pulse flex items-center gap-1.5 shadow">
+                                            <span class="inline-flex items-center gap-1.5 whitespace-nowrap bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-black px-3 py-1.5 rounded-full uppercase tracking-wider animate-pulse shadow">
                                                 <span>⚡</span> Đối Thủ Đã Xác Nhận!
                                             </span>
                                         <?php else: ?>
-                                            <span class="bg-amber-500 text-slate-950 text-xs font-black px-3 py-1.5 rounded-full uppercase tracking-wider shadow">
+                                            <span class="inline-flex items-center whitespace-nowrap bg-amber-500 text-slate-950 text-xs font-black px-3.5 py-1.5 rounded-full uppercase tracking-wider shadow">
                                                 Chờ Xác Nhận
                                             </span>
                                         <?php endif; ?>

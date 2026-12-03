@@ -305,15 +305,15 @@
             const popupContent = `
                 <div class="p-1 max-w-xs space-y-2">
                     <img src="${p.image_url}" class="w-full h-28 object-cover rounded-xl mb-1 shadow-sm">
-                    <h4 class="font-bold text-sm text-white leading-tight">${p.name}</h4>
-                    <p class="text-[11px] text-white/60 leading-tight">${p.location}, ${p.district}</p>
+                    <h4 class="font-bold text-sm text-slate-900 leading-tight">${p.name}</h4>
+                    <p class="text-[11px] text-slate-600 leading-tight">${p.location}, ${p.district}</p>
                     <div class="flex items-center justify-between pt-1 border-t border-gray-100 text-xs">
                         <span class="font-extrabold text-emerald-600">${priceFormatted}đ/h</span>
                         <span class="bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded text-[10px]">Cách ${dist} km</span>
                     </div>
                     <div class="pt-2 flex gap-1.5">
-                        <a href="index.php?action=book&id=${p.id}" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-center py-1.5 rounded-lg text-xs font-bold">Đặt Sân</a>
-                        <a href="index.php?action=smart_match&pitch_id=${p.id}" class="px-2 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold" title="Ghép Trận Elo">🎯</a>
+                        <a href="index.php?action=book&id=${p.id}" class="flex-1 bg-emerald-600 hover:bg-emerald-700 !text-white text-center py-1.5 rounded-lg text-xs font-bold">Đặt Sân</a>
+                        <a href="index.php?action=smart_match&pitch_id=${p.id}" class="px-2 py-1.5 bg-amber-500 hover:bg-amber-600 !text-white rounded-lg text-xs font-bold" title="Ghép Trận Elo">🎯</a>
                     </div>
                 </div>
             `;
