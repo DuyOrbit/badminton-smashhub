@@ -2046,6 +2046,13 @@ document.addEventListener('DOMContentLoaded', function() {
                             if (card.id.startsWith('ticket-card-') && data.status !== 'waiting') {
                                 window.location.reload();
                             } else if (card.id.startsWith('matched-card-')) {
+                                const stateSig = `${data.status || ''}|${data.proposed_pitch_id || ''}|${data.matched_pitch_id || ''}|${data.user_confirmed || ''}|${data.matched_user_confirmed || ''}`;
+                                if (!card.dataset.pollSig) {
+                                    card.dataset.pollSig = stateSig;
+                                } else if (card.dataset.pollSig !== stateSig) {
+                                    window.location.reload();
+                                    return;
+                                }
                                 if (data.status === 'confirmed') {
                                     window.location.reload();
                                 }
@@ -2057,7 +2064,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         inFlightTickets.delete(ticketId);
                     });
             });
-        }, 5000);
+        }, 2000);
     }
 });
 </script>
