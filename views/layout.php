@@ -360,7 +360,7 @@ if (isset($_SESSION['user_id'])) {
                 <div class="flex items-center gap-4 text-[11px]">
                     <a href="index.php?action=map_search" class="hover:text-white transition">Bản Đồ Bán Kính</a>
                     <span>•</span>
-                    <a href="index.php?action=smart_match" class="hover:text-white transition">Smart Match AI</a>
+                    <a href="index.php?action=smart_match" class="hover:text-white transition">Smart Match</a>
                     <span>•</span>
                     <a href="index.php?action=matchmaking" class="hover:text-white transition">Bảng Kèo</a>
                     <span>•</span>

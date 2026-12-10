@@ -36,7 +36,10 @@ class UserController {
                 'phone' => $_POST['phone'] ?? '',
                 'skill_level' => isset($_POST['skill_level']) ? (int)$_POST['skill_level'] : 3,
                 'preferred_format' => $_POST['preferred_format'] ?? 'Đánh Đôi',
-                'district' => $_POST['district'] ?? 'Bình Thạnh'
+                'district' => $_POST['district'] ?? 'Bình Thạnh',
+                'bank_name' => $_POST['bank_name'] ?? '',
+                'bank_account' => $_POST['bank_account'] ?? '',
+                'bank_account_holder' => $_POST['bank_account_holder'] ?? ''
             ];
 
             if (!empty($_POST['new_password'])) {

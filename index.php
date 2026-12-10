@@ -452,6 +452,12 @@ switch ($action) {
         $controller = new AdminController();
         $controller->processPayout();
         break;
+    case 'admin_process_refund':
+        requireRole('admin');
+        verifyCsrfToken();
+        $controller = new AdminController();
+        $controller->processRefund();
+        break;
 
     // Owner Routes
     case 'owner_export_bookings':

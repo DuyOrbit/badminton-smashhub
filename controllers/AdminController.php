@@ -277,7 +277,51 @@ class AdminController {
         $totalPending = (float)($statRow['total_pending'] ?? 0);
         $pendingCount = (int)($statRow['pending_count'] ?? 0);
 
-        $page_title = "Quản Lý Đối Soát & Chi Trả Doanh Thu Cho Chủ Sân";
+        // Danh sach hoan tien cho khach hang (Refund Requests tu huy don VietQR / bung keo)
+        $refundRequests = [];
+        $refundTotalPending = 0.0;
+        $refundTotalPaid = 0.0;
+        $refundPendingCount = 0;
+        try {
+            $db->exec("CREATE TABLE IF NOT EXISTS refund_requests (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                booking_id INT DEFAULT NULL,
+                match_id INT DEFAULT NULL,
+                amount DECIMAL(12,2) NOT NULL,
+                reason VARCHAR(255) DEFAULT NULL,
+                bank_name VARCHAR(100) DEFAULT NULL,
+                bank_account VARCHAR(50) DEFAULT NULL,
+                account_holder VARCHAR(150) DEFAULT NULL,
+                status ENUM('pending', 'completed', 'rejected') DEFAULT 'pending',
+                admin_note VARCHAR(255) DEFAULT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                processed_at TIMESTAMP NULL DEFAULT NULL,
+                INDEX idx_refund_user (user_id),
+                INDEX idx_refund_status (status),
+                INDEX idx_refund_booking (booking_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+            $refQuery = "SELECT rr.*, u.name as customer_name, u.phone as customer_phone, u.username as customer_username,
+                                COALESCE(NULLIF(rr.bank_name, ''), u.bank_name, '') as resolved_bank_name,
+                                COALESCE(NULLIF(rr.bank_account, ''), u.bank_account, '') as resolved_bank_account,
+                                COALESCE(NULLIF(rr.account_holder, ''), u.bank_account_holder, '') as resolved_account_holder
+                         FROM refund_requests rr
+                         JOIN users u ON rr.user_id = u.id
+                         ORDER BY CASE WHEN rr.status = 'pending' THEN 0 ELSE 1 END, rr.created_at DESC";
+            $refundRequests = $db->query($refQuery)->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach ($refundRequests as $rr) {
+                if ($rr['status'] === 'pending') {
+                    $refundPendingCount++;
+                    $refundTotalPending += (float)$rr['amount'];
+                } elseif ($rr['status'] === 'completed') {
+                    $refundTotalPaid += (float)$rr['amount'];
+                }
+            }
+        } catch (\Exception $e) {}
+
+        $page_title = "Quản Lý Đối Soát, Chi Trả & Hoàn Tiền";
         $content = "admin/payouts.php";
         require_once "views/layout.php";
     }
@@ -336,6 +380,69 @@ class AdminController {
         } catch (\Exception $e) {}
 
         $msg = ($status === 'completed') ? 'Đã duyệt chi trả thành công!' : 'Đã từ chối yêu cầu chi trả.';
+        if ($isAjax) {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['success' => true, 'message' => $msg, 'status' => $status], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        header("Location: index.php?action=admin_payouts&msg=" . urlencode($msg));
+        exit;
+    }
+
+    /**
+     * Admin Duyet Hoan Tien Cho Khach Hang (Huy Don VietQR / Bung Keo No-Show)
+     */
+    public function processRefund() {
+        $database = new Database();
+        $db = $database->getConnection();
+
+        $refundId = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
+        $status = $_POST['status'] ?? $_GET['status'] ?? '';
+        $note = trim($_POST['admin_note'] ?? '');
+
+        $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) || isset($_POST['is_ajax']);
+
+        if (!$refundId || !in_array($status, ['completed', 'rejected'])) {
+            $msg = 'Tham số không hợp lệ.';
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            header("Location: index.php?action=admin_payouts&error=" . urlencode($msg));
+            exit;
+        }
+
+        $rStmt = $db->prepare("SELECT * FROM refund_requests WHERE id = ? LIMIT 1");
+        $rStmt->execute([$refundId]);
+        $rReq = $rStmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$rReq) {
+            $msg = 'Không tìm thấy phiếu hoàn tiền.';
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            header("Location: index.php?action=admin_payouts&error=" . urlencode($msg));
+            exit;
+        }
+
+        $finalNote = $note ?: ($status === 'completed' ? 'Admin đã chuyển khoản hoàn tiền cho khách hàng' : 'Phiếu hoàn tiền bị từ chối');
+        $up = $db->prepare("UPDATE refund_requests SET status = ?, admin_note = ?, processed_at = NOW() WHERE id = ?");
+        $up->execute([$status, $finalNote, $refundId]);
+
+        try {
+            $notiTitle = ($status === 'completed') ? '💸 ĐÃ HOÀN TIỀN THÀNH CÔNG' : '❌ PHIẾU HOÀN TIỀN BỊ TỪ CHỐI';
+            $notiMsg = ($status === 'completed')
+                ? "Sàn SmashHub đã hoàn trả " . number_format($rReq['amount'], 0, ',', '.') . "đ cho bạn (" . ($rReq['reason'] ?? 'Đơn đặt sân') . "). Ghi chú: {$finalNote}."
+                : "Yêu cầu hoàn " . number_format($rReq['amount'], 0, ',', '.') . "đ bị từ chối. Lý do: {$finalNote}.";
+
+            $db->prepare("INSERT INTO notifications (user_id, title, message, type, related_id) VALUES (?, ?, ?, 'refund_result', ?)")
+               ->execute([$rReq['user_id'], $notiTitle, $notiMsg, $refundId]);
+        } catch (\Exception $e) {}
+
+        $msg = ($status === 'completed') ? 'Đã xác nhận hoàn tiền thành công cho khách hàng!' : 'Đã từ chối phiếu hoàn tiền.';
         if ($isAjax) {
             header('Content-Type: application/json; charset=UTF-8');
             echo json_encode(['success' => true, 'message' => $msg, 'status' => $status], JSON_UNESCAPED_UNICODE);

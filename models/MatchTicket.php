@@ -1,5 +1,10 @@
 <?php
 class MatchTicket {
+    public const MAX_ELO_DIFF = 200;
+    public const MAX_MATCH_DISTANCE_KM = 10;
+    public const MATCH_MAX_ELO_DIFF = self::MAX_ELO_DIFF;
+    public const MATCH_DEFAULT_RADIUS_KM = self::MAX_MATCH_DISTANCE_KM;
+
     private $conn;
     private $table_name = "match_tickets";
 
@@ -203,28 +208,43 @@ class MatchTicket {
         $bestCandidate = null;
         $bestScore = -1;
 
-        foreach ($candidates as $cand) {
-            // Điểm Elo: biên độ lệch
-            $diffElo = abs($ticket['elo_points'] - $cand['elo_points']);
-            // Cùng bậc rank thì độ lệch <= 300
-            $eloScore = max(0, 100 - ($diffElo * 0.2)); // diff 0 => 100, diff 100 => 80, diff 300 => 40
+        $neighborDistricts = ['bình thạnh', 'gò vấp', 'tân bình', 'phú nhuận'];
 
-            // Điểm khu vực / Bán kính GPS
+        foreach ($candidates as $cand) {
+            // 2.1. Lọc cứng Elo: chỉ ghép khi |ΔElo| <= MAX_ELO_DIFF (200)
+            $diffElo = abs($ticket['elo_points'] - $cand['elo_points']);
+            if ($diffElo > self::MAX_ELO_DIFF) {
+                continue;
+            }
+            // Độ lệch Elo tối đa cho phép <= 200 (MAX_ELO_DIFF)
+            $eloScore = max(0, 100 - ($diffElo * 0.2)); // diff 0 => 100, diff 100 => 80, diff 200 => 60
+
+            // 2.2. Lọc cứng & chấm điểm khu vực / Bán kính GPS
             $districtScore = 50;
-            if (!empty($ticket['user_lat']) && !empty($cand['user_lat'])) {
+            if (!empty($ticket['user_lat']) && !empty($ticket['user_lng']) && !empty($cand['user_lat']) && !empty($cand['user_lng'])) {
                 $distKm = self::calculateHaversineDistance($ticket['user_lat'], $ticket['user_lng'], $cand['user_lat'], $cand['user_lng']);
-                $maxRadius = max((float)($ticket['radius_km'] ?? 10), (float)($cand['radius_km'] ?? 10));
-                if ($distKm <= $maxRadius) {
-                    $districtScore = max(60, (int)round(100 - ($distKm * 2)));
-                } else {
-                    $districtScore = max(0, (int)round(60 - (($distKm - $maxRadius) * 5)));
+                if ($distKm > self::MAX_MATCH_DISTANCE_KM) {
+                    continue;
                 }
+                $ticketRadius = (!empty($ticket['radius_km']) && (float)$ticket['radius_km'] > 0) ? (float)$ticket['radius_km'] : self::MAX_MATCH_DISTANCE_KM;
+                $candRadius = (!empty($cand['radius_km']) && (float)$cand['radius_km'] > 0) ? (float)$cand['radius_km'] : self::MAX_MATCH_DISTANCE_KM;
+                $allowedRadius = min($ticketRadius, $candRadius);
+                if ($distKm > $allowedRadius) {
+                    continue;
+                }
+                $districtScore = max(60, (int)round(100 - ($distKm * 2)));
             } elseif (empty($ticket['district']) || $ticket['district'] === 'Tất cả' || empty($cand['district']) || $cand['district'] === 'Tất cả') {
                 $districtScore = 100;
             } elseif (strcasecmp(trim($ticket['district']), trim($cand['district'])) === 0) {
                 $districtScore = 100;
-            } elseif (in_array(trim($cand['district']), ['Bình Thạnh', 'Gò Vấp', 'Tân Bình', 'Phú Nhuận'])) {
-                $districtScore = 80;
+            } else {
+                $ticketDistrict = mb_strtolower(trim($ticket['district']), 'UTF-8');
+                $candDistrict = mb_strtolower(trim($cand['district']), 'UTF-8');
+                if (in_array($ticketDistrict, $neighborDistricts, true) && in_array($candDistrict, $neighborDistricts, true)) {
+                    $districtScore = 80;
+                } else {
+                    continue;
+                }
             }
 
             // Điểm thể thức
@@ -762,13 +782,72 @@ class MatchTicket {
             $this->conn->prepare($upT)->execute([$violatorId, $victimId, $m['play_date'], $m['start_time']]);
 
             // 4. Hủy booking tương ứng để giải phóng sân (dùng booking_id chính xác nếu có, tránh hủy nhầm sân người khác)
+            $refundAmount = 0.0;
+            $refundCreated = false;
+            $bookingRow = null;
             if (!empty($m['booking_id'])) {
+                $bStmt = $this->conn->prepare("SELECT id, total_price, payment_method, payment_status FROM bookings WHERE id = ? LIMIT 1");
+                $bStmt->execute([(int)$m['booking_id']]);
+                $bookingRow = $bStmt->fetch(PDO::FETCH_ASSOC);
                 $this->conn->prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?")
                            ->execute([(int)$m['booking_id']]);
             } else {
+                $bStmt = $this->conn->prepare("SELECT id, total_price, payment_method, payment_status FROM bookings WHERE pitch_id = ? AND booking_date = ? AND start_time = ? LIMIT 1");
+                $bStmt->execute([$m['pitch_id'], $m['play_date'], $m['start_time']]);
+                $bookingRow = $bStmt->fetch(PDO::FETCH_ASSOC);
                 $this->conn->prepare("UPDATE bookings SET status = 'cancelled' WHERE pitch_id = ? AND booking_date = ? AND start_time = ?")
                            ->execute([$m['pitch_id'], $m['play_date'], $m['start_time']]);
             }
+
+            // 4.5. Tự động tạo phiếu hoàn tiền cho nạn nhân nếu nạn nhân đã thanh toán 50% qua VietQR
+            try {
+                $vtStmt = $this->conn->prepare("SELECT payment_method, payment_status FROM " . $this->table_name . " WHERE user_id = ? AND play_date = ? AND start_time = ? ORDER BY id DESC LIMIT 1");
+                $vtStmt->execute([$victimId, $m['play_date'], $m['start_time']]);
+                $victimTicket = $vtStmt->fetch(PDO::FETCH_ASSOC);
+                $victimPaidQr = ($victimTicket && ($victimTicket['payment_method'] ?? '') === 'vietqr' && ($victimTicket['payment_status'] ?? '') === 'paid');
+                if ($victimPaidQr && $bookingRow && (float)$bookingRow['total_price'] > 0) {
+                    $refundAmount = round((float)$bookingRow['total_price'] / 2, 0);
+                    $this->conn->exec("CREATE TABLE IF NOT EXISTS refund_requests (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        user_id INT NOT NULL,
+                        booking_id INT DEFAULT NULL,
+                        match_id INT DEFAULT NULL,
+                        amount DECIMAL(12,2) NOT NULL,
+                        reason VARCHAR(255) DEFAULT NULL,
+                        bank_name VARCHAR(100) DEFAULT NULL,
+                        bank_account VARCHAR(50) DEFAULT NULL,
+                        account_holder VARCHAR(150) DEFAULT NULL,
+                        status ENUM('pending', 'completed', 'rejected') DEFAULT 'pending',
+                        admin_note VARCHAR(255) DEFAULT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        processed_at TIMESTAMP NULL DEFAULT NULL,
+                        INDEX idx_refund_user (user_id),
+                        INDEX idx_refund_status (status),
+                        INDEX idx_refund_booking (booking_id)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+                    $chkRef = $this->conn->prepare("SELECT id FROM refund_requests WHERE user_id = ? AND match_id = ? LIMIT 1");
+                    $chkRef->execute([$victimId, $matchId]);
+                    if (!$chkRef->fetchColumn()) {
+                        $vuStmt = $this->conn->prepare("SELECT bank_name, bank_account, bank_account_holder FROM users WHERE id = ? LIMIT 1");
+                        $vuStmt->execute([$victimId]);
+                        $vu = $vuStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                        $refReason = "Hoàn 50% tiền VietQR do đối thủ bùng kèo (Trận #{$matchId} - {$m['pitch_name']})";
+                        $this->conn->prepare("INSERT INTO refund_requests (user_id, booking_id, match_id, amount, reason, bank_name, bank_account, account_holder, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')")
+                                   ->execute([
+                                       $victimId,
+                                       $bookingRow['id'],
+                                       $matchId,
+                                       $refundAmount,
+                                       $refReason,
+                                       $vu['bank_name'] ?? '',
+                                       $vu['bank_account'] ?? '',
+                                       $vu['bank_account_holder'] ?? ''
+                                   ]);
+                        $refundCreated = true;
+                    }
+                }
+            } catch (\Exception $e) {}
 
             // 5. Gửi thông báo tới người vi phạm và nạn nhân
             require_once __DIR__ . '/Notification.php';
@@ -779,10 +858,14 @@ class MatchTicket {
                 "Chủ sân {$m['pitch_name']} đã xác nhận bạn vắng mặt không đến sân. Hệ thống đã phạt trừ 30 điểm uy tín, trừ 50 Elo và tạm khóa tìm trận.",
                 "index.php?action=smart_match"
             );
+            $victimMsg = "Chủ sân {$m['pitch_name']} đã xác nhận đối thủ bùng kèo và xử phạt đối thủ. Bạn không bị ảnh hưởng điểm uy tín/Elo.";
+            if ($refundCreated && $refundAmount > 0) {
+                $victimMsg .= " Hệ thống đã tự động tạo phiếu hoàn tiền " . number_format($refundAmount, 0, ',', '.') . "đ gửi Admin xử lý hoàn trả cho bạn.";
+            }
             $notif->create(
                 $victimId,
                 "🛡️ [CHỦ SÂN ĐÃ XÁC NHẬN BÙNG KÈO] Quyền lợi của bạn đã được bảo vệ",
-                "Chủ sân {$m['pitch_name']} đã xác nhận đối thủ bùng kèo và xử phạt đối thủ. Bạn không bị ảnh hưởng điểm uy tín/Elo.",
+                $victimMsg,
                 "index.php?action=smart_match"
             );
 
@@ -1110,10 +1193,21 @@ class MatchTicket {
         $sentInviteTicketIds = $inviteStmt->fetchAll(PDO::FETCH_COLUMN);
         $sentMap = array_flip($sentInviteTicketIds ?: []);
 
+        require_once __DIR__ . '/Ranking.php';
+        $ranking = new Ranking($this->conn);
+        $currentUserElo = $ranking->getSeasonPoints($currentUserId, Ranking::getCurrentSeason());
+        if ($currentUserElo <= 0) {
+            $currentUserElo = Ranking::DEFAULT_ELO;
+        }
+
         $candidates = [];
         foreach ($tickets as $t) {
             $tId = (int)$t['id'];
             if (isset($sentMap[$tId])) {
+                continue;
+            }
+
+            if (abs($currentUserElo - (int)$t['elo_points']) > self::MAX_ELO_DIFF) {
                 continue;
             }
 
@@ -1122,6 +1216,9 @@ class MatchTicket {
 
             if ($targetLat !== null && $targetLng !== null && $userLat !== null && $userLng !== null) {
                 $dist = self::calculateHaversineDistance($userLat, $userLng, $targetLat, $targetLng);
+                if ($dist > self::MAX_MATCH_DISTANCE_KM) {
+                    continue;
+                }
             } else {
                 $dist = ($t['district'] === ($userDistrict ?? '')) ? 2.5 : 6.0;
             }
@@ -1248,6 +1345,23 @@ class MatchTicket {
         $senderUser = $uStmt->fetch(PDO::FETCH_ASSOC);
         if (!$senderUser) {
             return ['success' => false, 'message' => 'Người dùng không tồn tại.'];
+        }
+
+        // Kiểm tra 2 ràng buộc cứng: chênh lệch Elo <= 200 và khoảng cách GPS <= 10 km (nếu cả hai có GPS)
+        require_once __DIR__ . '/Ranking.php';
+        $ranking = new Ranking($this->conn);
+        $senderElo = $ranking->getSeasonPoints($senderUserId, Ranking::getCurrentSeason());
+        if ($senderElo <= 0) {
+            $senderElo = Ranking::DEFAULT_ELO;
+        }
+        if (abs($senderElo - (int)$targetTicket['elo_points']) > self::MAX_ELO_DIFF) {
+            return ['success' => false, 'message' => 'Không thể gửi lời mời: chênh lệch Elo vượt quá ' . self::MAX_ELO_DIFF . ' điểm.'];
+        }
+        if (!empty($senderUser['latitude']) && !empty($senderUser['longitude']) && !empty($targetTicket['user_lat']) && !empty($targetTicket['user_lng'])) {
+            $hardDist = self::calculateHaversineDistance($senderUser['latitude'], $senderUser['longitude'], $targetTicket['user_lat'], $targetTicket['user_lng']);
+            if ($hardDist > self::MAX_MATCH_DISTANCE_KM) {
+                return ['success' => false, 'message' => 'Không thể gửi lời mời: khoảng cách giữa hai người vượt quá ' . self::MAX_MATCH_DISTANCE_KM . ' km.'];
+            }
         }
 
         $tCheck = $this->conn->prepare("SELECT id FROM " . $this->table_name . " 
@@ -1383,6 +1497,17 @@ class MatchTicket {
 
         if ($t1['status'] !== 'waiting' || $t2['status'] !== 'waiting') {
             return ['success' => false, 'message' => 'Một trong hai lệnh tìm trận đã được ghép hoặc đã hủy.'];
+        }
+
+        // Kiểm tra 2 ràng buộc cứng: chênh lệch Elo <= 200 và khoảng cách GPS <= 10 km (nếu cả hai có GPS)
+        if (abs((int)$t1['elo_points'] - (int)$t2['elo_points']) > self::MAX_ELO_DIFF) {
+            return ['success' => false, 'message' => 'Không thể ghép trận: chênh lệch Elo vượt quá ' . self::MAX_ELO_DIFF . ' điểm.'];
+        }
+        if (!empty($t1['user_lat']) && !empty($t1['user_lng']) && !empty($t2['user_lat']) && !empty($t2['user_lng'])) {
+            $pairDist = self::calculateHaversineDistance($t1['user_lat'], $t1['user_lng'], $t2['user_lat'], $t2['user_lng']);
+            if ($pairDist > self::MAX_MATCH_DISTANCE_KM) {
+                return ['success' => false, 'message' => 'Không thể ghép trận: khoảng cách giữa hai người vượt quá ' . self::MAX_MATCH_DISTANCE_KM . ' km.'];
+            }
         }
 
         $matchStart = max($t1['start_time'], $t2['start_time']);

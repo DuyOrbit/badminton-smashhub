@@ -107,6 +107,25 @@ if (!isset($userData) || !is_array($userData)) {
                 </div>
 
                 <div class="border-t border-white/5 pt-6 mt-6">
+                    <h3 class="text-sm font-black uppercase tracking-wider text-white mb-1">Tài Khoản Ngân Hàng Nhận Hoàn Tiền <span class="text-xs font-normal text-[#71818a]">(Tùy chọn)</span></h3>
+                    <p class="text-[11px] text-[#71818a] mb-4">Dùng để Admin hoàn tiền nhanh qua VietQR nếu đơn VietQR bị hủy hoặc đối thủ bùng kèo.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-black uppercase tracking-wider text-[#84939b] mb-1.5 ml-1">Ngân Hàng (Mã/Tên)</label>
+                            <input type="text" name="bank_name" value="<?php echo htmlspecialchars($userData['bank_name'] ?? ''); ?>" placeholder="VD: MB, VCB, TCB, ACB..." class="w-full border border-white/10 p-3 bg-[#0b1116] text-white rounded-xl focus:border-[#d8ff3e] focus:outline-none text-xs font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-black uppercase tracking-wider text-[#84939b] mb-1.5 ml-1">Số Tài Khoản</label>
+                            <input type="text" name="bank_account" value="<?php echo htmlspecialchars($userData['bank_account'] ?? ''); ?>" placeholder="VD: 0368653018" class="w-full border border-white/10 p-3 bg-[#0b1116] text-white rounded-xl focus:border-[#d8ff3e] focus:outline-none text-xs font-mono font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-black uppercase tracking-wider text-[#84939b] mb-1.5 ml-1">Tên Chủ Tài Khoản</label>
+                            <input type="text" name="bank_account_holder" value="<?php echo htmlspecialchars($userData['bank_account_holder'] ?? ''); ?>" placeholder="VD: NGUYEN VAN A" class="w-full border border-white/10 p-3 bg-[#0b1116] text-white rounded-xl focus:border-[#d8ff3e] focus:outline-none text-xs font-medium uppercase">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-white/5 pt-6 mt-6">
                     <h3 class="text-sm font-black uppercase tracking-wider text-white mb-4">Đổi Mật Khẩu <span class="text-xs font-normal text-[#71818a]">(Tùy chọn)</span></h3>
                     <div>
                         <label class="block text-[11px] font-black uppercase tracking-wider text-[#84939b] mb-1.5 ml-1">Mật Khẩu Mới</label>

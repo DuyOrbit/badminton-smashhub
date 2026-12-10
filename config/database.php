@@ -241,6 +241,34 @@ class Database {
             // Optimization: Fast return if database schema is already initialized and migrated
             $stmtCheck = $this->dbh->query("SHOW TABLES LIKE 'payment_transactions'");
             if ($stmtCheck && $stmtCheck->rowCount() > 0) {
+                try {
+                    $idxCheck = $this->dbh->query("SHOW INDEX FROM payment_transactions WHERE Key_name = 'uniq_gateway_code'");
+                    if ($idxCheck && $idxCheck->rowCount() === 0) {
+                        $this->dbh->exec("ALTER TABLE payment_transactions ADD UNIQUE KEY uniq_gateway_code (gateway, transaction_code)");
+                    }
+                } catch (\Exception $e) {
+                    error_log("Warning: Cannot add uniq_gateway_code on payment_transactions: " . $e->getMessage());
+                }
+                try {
+                    $this->dbh->exec("CREATE TABLE IF NOT EXISTS refund_requests (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        user_id INT NOT NULL,
+                        booking_id INT DEFAULT NULL,
+                        match_id INT DEFAULT NULL,
+                        amount DECIMAL(12,2) NOT NULL,
+                        reason VARCHAR(255) DEFAULT NULL,
+                        bank_name VARCHAR(100) DEFAULT NULL,
+                        bank_account VARCHAR(50) DEFAULT NULL,
+                        account_holder VARCHAR(150) DEFAULT NULL,
+                        status ENUM('pending', 'completed', 'rejected') DEFAULT 'pending',
+                        admin_note VARCHAR(255) DEFAULT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        processed_at TIMESTAMP NULL DEFAULT NULL,
+                        INDEX idx_refund_user (user_id),
+                        INDEX idx_refund_status (status),
+                        INDEX idx_refund_booking (booking_id)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                } catch (\Exception $e) {}
                 self::markVerifiedSchema('db_auto_init');
                 return; // All tables & schema migrations are already completed!
             }
@@ -423,7 +451,26 @@ class Database {
                     status ENUM('success', 'failed', 'pending') DEFAULT 'success',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     INDEX idx_trans_booking (booking_id),
-                    INDEX idx_trans_code (transaction_code)
+                    INDEX idx_trans_code (transaction_code),
+                    UNIQUE KEY uniq_gateway_code (gateway, transaction_code)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                $this->dbh->exec("CREATE TABLE IF NOT EXISTS refund_requests (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    booking_id INT DEFAULT NULL,
+                    match_id INT DEFAULT NULL,
+                    amount DECIMAL(12,2) NOT NULL,
+                    reason VARCHAR(255) DEFAULT NULL,
+                    bank_name VARCHAR(100) DEFAULT NULL,
+                    bank_account VARCHAR(50) DEFAULT NULL,
+                    account_holder VARCHAR(150) DEFAULT NULL,
+                    status ENUM('pending', 'completed', 'rejected') DEFAULT 'pending',
+                    admin_note VARCHAR(255) DEFAULT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    processed_at TIMESTAMP NULL DEFAULT NULL,
+                    INDEX idx_refund_user (user_id),
+                    INDEX idx_refund_status (status),
+                    INDEX idx_refund_booking (booking_id)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 self::markVerifiedSchema('db_auto_init');
             } catch (\Exception $e) {}

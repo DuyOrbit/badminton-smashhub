@@ -175,7 +175,7 @@
             <div class="text-center py-20 bg-[#121b21] rounded-2xl border border-white/8 flex flex-col items-center">
                 <span class="text-4xl block mb-3">🏸</span>
                 <h3 class="text-base font-black text-white">Bạn chưa tham gia Kèo nào</h3>
-                <p class="mt-1 text-xs text-[#71818a] mb-5 max-w-sm">Hãy ra Bảng Tìm Đối hoặc vào Smart Match AI để tìm đối thủ ngay!</p>
+                <p class="mt-1 text-xs text-[#71818a] mb-5 max-w-sm">Hãy ra Bảng Tìm Đối hoặc vào Smart Match để tìm đối thủ ngay!</p>
                 <a href="index.php?action=matchmaking" class="px-5 py-2.5 bg-[#d8ff3e] text-[#0b1116] text-xs font-black uppercase rounded-xl shadow-[3px_3px_0_#73940f] hover:translate-x-0.5 transition">Đến Bảng Cáp Kèo Ngay</a>
             </div>
         <?php endif; ?>

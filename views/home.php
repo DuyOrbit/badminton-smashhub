@@ -65,7 +65,7 @@ $accents = [
                 Ready to <span class="text-[#d8ff3e]">rally?</span>
             </h1>
             <p class="mt-3 text-[13px] sm:text-[14px] text-[#7c8b93] max-w-xl">
-                Sân chuẩn BWF. Trận cầu đỉnh cao. Tích hợp AI ghép trận theo Elo và bản đồ bán kính siêu tốc.
+                Sân chuẩn BWF. Trận cầu đỉnh cao. Tích hợp thuật toán ghép trận thông minh theo Elo và bản đồ bán kính siêu tốc.
             </p>
         </div>
 
@@ -86,7 +86,7 @@ $accents = [
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                 </svg>
-                Smart Match AI
+                Smart Match
             </a>
             <a href="index.php?action=map_search"
                 class="flex items-center gap-2 rounded-xl border border-white/10 bg-[#0b1116]/5 px-4 py-3.5 text-[12px] font-black uppercase tracking-wide text-white hover:bg-[#0b1116]/10 transition">
@@ -191,7 +191,7 @@ $accents = [
                             Công Nghệ Bắt Cặp AI Độc Quyền
                         </div>
                         <div class="mt-2 text-2xl sm:text-3xl font-black text-white">
-                            Ghép Kèo AI <span class="text-[#d8ff3e]">Cân Trình</span>
+                            Ghép Kèo <span class="text-[#d8ff3e]">Cân Trình</span>
                         </div>
                         <p class="mt-1.5 text-xs text-[#82918b] leading-relaxed max-w-lg">
                             Tự động bắt cặp đối thủ có điểm Elo tương đương trong bán kính GPS gần bạn. Không lo lệch trình,

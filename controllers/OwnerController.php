@@ -589,12 +589,54 @@ class OwnerController {
             $booking->updateStatus($bookingId, $newStatus);
 
             if ($newStatus == 'cancelled') {
-                $q = "SELECT user_id, booking_date, start_time FROM bookings WHERE id = ? AND user_id IS NOT NULL";
+                $q = "SELECT b.user_id, b.booking_date, b.start_time, b.total_price, b.payment_method, b.payment_status, p.name as pitch_name FROM bookings b LEFT JOIN pitches p ON b.pitch_id = p.id WHERE b.id = ? AND b.user_id IS NOT NULL";
                 $s = $db->prepare($q);
                 $s->execute([$bookingId]);
                 if($bData = $s->fetch(PDO::FETCH_ASSOC)) {
                     $owner_id = $_SESSION['user_id'];
-                    $content = "Lịch đặt sân của bạn vào ngày " . date('d/m', strtotime($bData['booking_date'])) . " lúc " . substr($bData['start_time'], 0, 5) . " đã bị Chủ sân HỦY. Tiền sân (nếu đã thanh toán) sẽ được Hoàn lại (Refund) tự động vào ví của bạn.";
+                    $refundNote = '';
+                    if (($bData['payment_method'] ?? '') === 'vietqr' && ($bData['payment_status'] ?? '') === 'paid' && (float)$bData['total_price'] > 0) {
+                        try {
+                            $db->exec("CREATE TABLE IF NOT EXISTS refund_requests (
+                                id INT AUTO_INCREMENT PRIMARY KEY,
+                                user_id INT NOT NULL,
+                                booking_id INT DEFAULT NULL,
+                                match_id INT DEFAULT NULL,
+                                amount DECIMAL(12,2) NOT NULL,
+                                reason VARCHAR(255) DEFAULT NULL,
+                                bank_name VARCHAR(100) DEFAULT NULL,
+                                bank_account VARCHAR(50) DEFAULT NULL,
+                                account_holder VARCHAR(150) DEFAULT NULL,
+                                status ENUM('pending', 'completed', 'rejected') DEFAULT 'pending',
+                                admin_note VARCHAR(255) DEFAULT NULL,
+                                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                processed_at TIMESTAMP NULL DEFAULT NULL,
+                                INDEX idx_refund_user (user_id),
+                                INDEX idx_refund_status (status),
+                                INDEX idx_refund_booking (booking_id)
+                            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                            $chkRef = $db->prepare("SELECT id FROM refund_requests WHERE booking_id = ? AND user_id = ? LIMIT 1");
+                            $chkRef->execute([$bookingId, $bData['user_id']]);
+                            if (!$chkRef->fetchColumn()) {
+                                $cuStmt = $db->prepare("SELECT bank_name, bank_account, bank_account_holder FROM users WHERE id = ? LIMIT 1");
+                                $cuStmt->execute([$bData['user_id']]);
+                                $cu = $cuStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                                $refReason = "Hoàn tiền đơn VietQR #{$bookingId} bị Chủ sân hủy (" . ($bData['pitch_name'] ?? 'Sân cầu lông') . ")";
+                                $db->prepare("INSERT INTO refund_requests (user_id, booking_id, amount, reason, bank_name, bank_account, account_holder, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')")
+                                   ->execute([
+                                       $bData['user_id'],
+                                       $bookingId,
+                                       (float)$bData['total_price'],
+                                       $refReason,
+                                       $cu['bank_name'] ?? '',
+                                       $cu['bank_account'] ?? '',
+                                       $cu['bank_account_holder'] ?? ''
+                                   ]);
+                            }
+                            $refundNote = " Phiếu hoàn tiền " . number_format((float)$bData['total_price'], 0, ',', '.') . "đ đã được chuyển tới Admin để hoàn trả về tài khoản của bạn.";
+                        } catch (\Exception $e) {}
+                    }
+                    $content = "Lịch đặt sân của bạn vào ngày " . date('d/m', strtotime($bData['booking_date'])) . " lúc " . substr($bData['start_time'], 0, 5) . " đã bị Chủ sân HỦY." . ($refundNote ?: " Tiền sân (nếu đã thanh toán) sẽ được đối soát hoàn lại.");
                     $msg_q = "INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)";
                     $msg_s = $db->prepare($msg_q);
                     $msg_s->execute([$owner_id, $bData['user_id'], $content]);
@@ -907,7 +949,7 @@ class OwnerController {
                      FROM bookings b
                      JOIN pitches p ON b.pitch_id = p.id
                      LEFT JOIN users u ON b.user_id = u.id
-                     WHERE p.owner_id = ? AND b.status IN ('confirmed', 'completed')
+                     WHERE p.owner_id = ? AND b.status IN ('confirmed', 'completed') AND b.payment_method = 'vietqr' AND b.payment_status = 'paid'
                      ORDER BY b.created_at DESC";
         $revStmt = $db->prepare($revQuery);
         $revStmt->execute([$owner_id]);
@@ -974,7 +1016,7 @@ class OwnerController {
         $revQuery = "SELECT SUM(b.total_price) as gross 
                      FROM bookings b 
                      JOIN pitches p ON b.pitch_id = p.id 
-                     WHERE p.owner_id = ? AND b.status IN ('confirmed', 'completed')";
+                     WHERE p.owner_id = ? AND b.status IN ('confirmed', 'completed') AND b.payment_method = 'vietqr' AND b.payment_status = 'paid'";
         $revStmt = $db->prepare($revQuery);
         $revStmt->execute([$owner_id]);
         $gross = (float)($revStmt->fetchColumn() ?: 0);

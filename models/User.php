@@ -159,6 +159,15 @@ class User {
         if (isset($data['district'])) {
             $query .= ", district = :district";
         }
+        if (isset($data['bank_name'])) {
+            $query .= ", bank_name = :bank_name";
+        }
+        if (isset($data['bank_account'])) {
+            $query .= ", bank_account = :bank_account";
+        }
+        if (isset($data['bank_account_holder'])) {
+            $query .= ", bank_account_holder = :bank_account_holder";
+        }
         
         $query .= " WHERE id = :id";
         
@@ -185,6 +194,18 @@ class User {
         }
         if (isset($data['district'])) {
             $stmt->bindParam(':district', $data['district']);
+        }
+        if (isset($data['bank_name'])) {
+            $bank_name = htmlspecialchars(strip_tags(trim($data['bank_name'])));
+            $stmt->bindParam(':bank_name', $bank_name);
+        }
+        if (isset($data['bank_account'])) {
+            $bank_account = htmlspecialchars(strip_tags(trim($data['bank_account'])));
+            $stmt->bindParam(':bank_account', $bank_account);
+        }
+        if (isset($data['bank_account_holder'])) {
+            $bank_account_holder = htmlspecialchars(strip_tags(trim($data['bank_account_holder'])));
+            $stmt->bindParam(':bank_account_holder', $bank_account_holder);
         }
         
         return $stmt->execute();

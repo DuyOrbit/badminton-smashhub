@@ -202,6 +202,128 @@
             </table>
         </div>
     </div>
+
+    <!-- Customer Refunds Table (Hoàn tiền cho khách khi hủy đơn VietQR / Bùng kèo) -->
+    <?php
+        $refundRequests = $refundRequests ?? [];
+        $refundPendingCount = $refundPendingCount ?? 0;
+        $refundTotalPending = $refundTotalPending ?? 0;
+        $refundTotalPaid = $refundTotalPaid ?? 0;
+    ?>
+    <div class="bg-[#121b21] border border-cyan-500/20 rounded-2xl overflow-hidden shadow-xl">
+        <div class="p-5 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-black text-white flex items-center gap-2">
+                    <span>💸 Danh Sách Tiền Phải Hoàn Cho Khách Hàng</span>
+                    <span class="text-xs bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 px-2.5 py-0.5 rounded-full">
+                        <?php echo $refundPendingCount; ?> chờ hoàn (<?php echo number_format($refundTotalPending, 0, ',', '.'); ?>đ)
+                    </span>
+                </h2>
+                <p class="text-xs text-white/50 mt-1">Tự động sinh phiếu khi Chủ sân hủy đơn VietQR đã thanh toán hoặc xác nhận đối thủ bùng kèo (No-Show). Đã hoàn: <strong class="text-emerald-400"><?php echo number_format($refundTotalPaid, 0, ',', '.'); ?>đ</strong>.</p>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-white/80">
+                <thead class="bg-[#0b1116] text-[11px] font-black uppercase tracking-wider text-white/50 border-b border-white/10">
+                    <tr>
+                        <th class="py-3.5 px-4">Mã Hoàn</th>
+                        <th class="py-3.5 px-4">Khách Hàng</th>
+                        <th class="py-3.5 px-4">Số Tiền Hoàn</th>
+                        <th class="py-3.5 px-4">Tài Khoản Nhận / Liên Hệ</th>
+                        <th class="py-3.5 px-4">Lý Do & Ngày Tạo</th>
+                        <th class="py-3.5 px-4 text-center">Trạng Thái</th>
+                        <th class="py-3.5 px-4 text-center">Hành Động</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5" id="admin-refund-tbody">
+                    <?php if(empty($refundRequests)): ?>
+                        <tr>
+                            <td colspan="7" class="text-center py-10 text-white/40 text-sm">
+                                Hiện tại không có phiếu hoàn tiền nào cho khách hàng.
+                            </td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach($refundRequests as $rr):
+                            $isRefPending = ($rr['status'] === 'pending');
+                            $refBank = trim($rr['resolved_bank_name'] ?? '');
+                            $refAcc = trim($rr['resolved_bank_account'] ?? '');
+                            $refHolder = trim($rr['resolved_account_holder'] ?? '');
+                            $hasBankInfo = ($refBank !== '' && $refAcc !== '');
+                            $refAmountInt = (int)$rr['amount'];
+                            $refMemo = "HOAN TIEN SMASHHUB REF" . $rr['id'];
+                            $refQrUrl = $hasBankInfo
+                                ? "https://img.vietqr.io/image/" . urlencode($refBank) . "-" . urlencode($refAcc) . "-compact2.png?amount={$refAmountInt}&addInfo=" . urlencode($refMemo) . "&accountName=" . urlencode($refHolder ?: $rr['customer_name'])
+                                : '';
+                        ?>
+                        <tr class="hover:bg-white/[0.02] transition" id="refund-row-<?php echo $rr['id']; ?>">
+                            <td class="py-4 px-4 font-mono font-bold text-cyan-300">#REF-<?php echo $rr['id']; ?></td>
+                            <td class="py-4 px-4">
+                                <div class="font-bold text-white"><?php echo htmlspecialchars($rr['customer_name']); ?></div>
+                                <div class="text-xs text-white/50">SĐT: <?php echo htmlspecialchars($rr['customer_phone'] ?: 'Chưa có'); ?></div>
+                            </td>
+                            <td class="py-4 px-4">
+                                <span class="font-black text-base text-[#d8ff3e]"><?php echo number_format($rr['amount'], 0, ',', '.'); ?>đ</span>
+                            </td>
+                            <td class="py-4 px-4">
+                                <?php if($hasBankInfo): ?>
+                                    <div class="font-bold text-white text-xs"><?php echo htmlspecialchars($refBank); ?></div>
+                                    <div class="font-mono text-cyan-300 font-bold text-xs"><?php echo htmlspecialchars($refAcc); ?></div>
+                                    <div class="text-[11px] text-white/60 uppercase"><?php echo htmlspecialchars($refHolder ?: $rr['customer_name']); ?></div>
+                                <?php else: ?>
+                                    <span class="inline-block px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[11px] font-bold">Chưa lưu STK</span>
+                                    <div class="text-[11px] text-white/50 mt-0.5">Liên hệ SĐT <?php echo htmlspecialchars($rr['customer_phone'] ?: 'khách'); ?> để lấy STK</div>
+                                <?php endif; ?>
+                            </td>
+                            <td class="py-4 px-4 max-w-xs">
+                                <div class="text-xs text-white/80"><?php echo htmlspecialchars($rr['reason'] ?? ''); ?></div>
+                                <div class="text-[11px] text-white/40 mt-0.5"><?php echo date('H:i d/m/Y', strtotime($rr['created_at'])); ?></div>
+                            </td>
+                            <td class="py-4 px-4 text-center" id="refund-status-cell-<?php echo $rr['id']; ?>">
+                                <?php if($isRefPending): ?>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">⏳ Chờ Hoàn Tiền</span>
+                                <?php elseif($rr['status'] === 'completed'): ?>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✓ Đã Hoàn Tiền</span>
+                                <?php else: ?>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">✕ Từ Chối</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="py-4 px-4 text-center" id="refund-action-cell-<?php echo $rr['id']; ?>">
+                                <?php if($isRefPending): ?>
+                                    <div class="flex flex-wrap items-center justify-center gap-1.5">
+                                        <?php if($hasBankInfo): ?>
+                                            <button type="button" onclick='showPayoutQr(<?php echo json_encode([
+                                                "mode" => "refund",
+                                                "id" => (int)$rr["id"],
+                                                "owner" => $rr["customer_name"],
+                                                "amount_formatted" => number_format($rr["amount"], 0, ",", ".") . "đ",
+                                                "bank" => $refBank,
+                                                "account" => $refAcc,
+                                                "holder" => $refHolder ?: $rr["customer_name"],
+                                                "memo" => $refMemo,
+                                                "qr" => $refQrUrl
+                                            ], JSON_UNESCAPED_UNICODE); ?>)' class="px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/30 transition">
+                                                📱 QR Hoàn Tiền
+                                            </button>
+                                        <?php endif; ?>
+                                        <button type="button" onclick="quickApproveRefund(<?php echo (int)$rr['id']; ?>)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-emerald-500 text-black hover:bg-emerald-400 transition">
+                                            ✓ Đã Hoàn
+                                        </button>
+                                        <button type="button" onclick="promptRejectRefund(<?php echo (int)$rr['id']; ?>)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 hover:bg-rose-500/30 transition">
+                                            ✕ Từ Chối
+                                        </button>
+                                    </div>
+                                <?php else: ?>
+                                    <span class="text-xs text-white/40 italic"><?php echo htmlspecialchars($rr['admin_note'] ?: 'Đã xử lý'); ?></span>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
 <!-- Modal Quét QR Chi Trả Ngược (Reverse VietQR) -->
@@ -281,8 +403,75 @@ function closeQrModal() {
 
 function approveFromModal() {
     if (!currentQrData) return;
-    processPayoutAjax(currentQrData.id, 'completed', 'Admin đã quét VietQR chuyển khoản thành công.');
+    if (currentQrData.mode === 'refund') {
+        processRefundAjax(currentQrData.id, 'completed', 'Admin đã quét VietQR hoàn tiền thành công cho khách hàng.');
+    } else {
+        processPayoutAjax(currentQrData.id, 'completed', 'Admin đã quét VietQR chuyển khoản thành công.');
+    }
     closeQrModal();
+}
+
+function quickApproveRefund(id) {
+    if (confirm('Xác nhận bạn đã chuyển khoản hoàn tiền cho khách và đóng phiếu #REF-' + id + '?')) {
+        processRefundAjax(id, 'completed', 'Admin đã chuyển khoản hoàn tiền thành công qua ngân hàng.');
+    }
+}
+
+function promptRejectRefund(id) {
+    var reason = prompt('Nhập lý do từ chối phiếu hoàn tiền #REF-' + id + ':');
+    if (reason !== null && reason.trim() !== '') {
+        processRefundAjax(id, 'rejected', reason.trim());
+    }
+}
+
+function processRefundAjax(id, status, note) {
+    var formData = new FormData();
+    formData.append('id', id);
+    formData.append('status', status);
+    formData.append('admin_note', note || '');
+    formData.append('is_ajax', '1');
+    formData.append('csrf_token', window.csrfToken || '');
+
+    fetch('index.php?action=admin_process_refund', {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-Token': window.csrfToken || ''
+        },
+        body: formData
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data.success) {
+            if (typeof window.showToast === 'function') {
+                window.showToast(data.message, 'success');
+            } else {
+                alert(data.message);
+            }
+            var statusCell = document.getElementById('refund-status-cell-' + id);
+            var actionCell = document.getElementById('refund-action-cell-' + id);
+            if (statusCell) {
+                statusCell.innerHTML = (status === 'completed')
+                    ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✓ Đã Hoàn Tiền</span>'
+                    : '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">✕ Từ Chối</span>';
+            }
+            if (actionCell) {
+                actionCell.innerHTML = '<span class="text-xs text-white/40 italic">' + (note || 'Đã xử lý') + '</span>';
+            }
+            setTimeout(function() { window.location.reload(); }, 1500);
+        } else {
+            if (typeof window.showToast === 'function') {
+                window.showToast(data.message, 'error');
+            } else {
+                alert(data.message);
+            }
+        }
+    })
+    .catch(function() {
+        if (typeof window.showToast === 'function') {
+            window.showToast('Lỗi kết nối khi xử lý hoàn tiền.', 'error');
+        }
+    });
 }
 
 function quickApprove(id) {

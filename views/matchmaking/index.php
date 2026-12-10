@@ -139,7 +139,7 @@
                 <span class="text-4xl block mb-3">🏸</span>
                 <h3 class="text-base font-black text-white">Chưa có bài đăng tìm đối nào lúc này</h3>
                 <p class="mt-1 text-xs text-[#71818a]">Hãy tham gia hàng chờ AI hoặc đặt một sân bất kỳ để bắt đầu ghép kèo!</p>
-                <a href="index.php?action=smart_match" class="mt-4 inline-block px-5 py-2.5 rounded-xl bg-[#d8ff3e] text-[#0b1116] text-xs font-black uppercase shadow-[2px_2px_0_#73940f]">Vào Smart Match AI</a>
+                <a href="index.php?action=smart_match" class="mt-4 inline-block px-5 py-2.5 rounded-xl bg-[#d8ff3e] text-[#0b1116] text-xs font-black uppercase shadow-[2px_2px_0_#73940f]">Vào Smart Match</a>
             </div>
         <?php endif; ?>
     </div>
