@@ -2050,7 +2050,11 @@ document.addEventListener('DOMContentLoaded', function() {
                                 if (!card.dataset.pollSig) {
                                     card.dataset.pollSig = stateSig;
                                 } else if (card.dataset.pollSig !== stateSig) {
-                                    window.location.reload();
+                                    card.dataset.pollSig = stateSig;
+                                    if (typeof window.showToast === 'function') {
+                                        window.showToast('🔄 Đối thủ vừa cập nhật kèo / đổi sân! Đang đồng bộ...', 'success');
+                                    }
+                                    setTimeout(() => window.location.reload(), 600);
                                     return;
                                 }
                                 if (data.status === 'confirmed') {
