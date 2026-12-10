@@ -173,11 +173,10 @@ if (isset($_SESSION['user_id'])) {
                 <span class="flex-1">Đặt sân</span>
             </a>
 
-            <!-- Smart Match (AI) -->
+            <!-- Smart Match -->
             <a href="index.php?action=smart_match" class="group flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-bold transition <?php echo ($current_action == 'smart_match') ? 'bg-[#d8ff3e] text-[#0d1715] shadow-[0_0_22px_rgba(216,255,62,.15)]' : 'text-[#84939b] hover:bg-[#0b1116]/5 hover:text-white'; ?>">
                 <svg class="w-[18px] h-[18px] flex-shrink-0 text-amber-400 group-hover:text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                 <span class="flex-1">Smart Match</span>
-                <span class="rounded bg-[#ff7652] px-1.5 py-0.5 text-[8px] font-black uppercase text-white shadow-sm">AI</span>
             </a>
 
             <!-- Bảng Kèo -->
