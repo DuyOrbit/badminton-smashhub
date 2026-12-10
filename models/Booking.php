@@ -90,7 +90,7 @@ class Booking {
         $query = "SELECT b.*, p.name as pitch_name 
                   FROM " . $this->table_name . " b
                   LEFT JOIN pitches p ON b.pitch_id = p.id
-                  ORDER BY b.created_at DESC";
+                  ORDER BY b.id DESC";
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
         return $stmt;
@@ -101,7 +101,7 @@ class Booking {
                   FROM " . $this->table_name . " b
                   INNER JOIN pitches p ON b.pitch_id = p.id
                   WHERE p.owner_id = ?
-                  ORDER BY b.created_at DESC";
+                  ORDER BY b.id DESC";
         $stmt = $this->conn->prepare($query);
         $stmt->bindParam(1, $owner_id);
         $stmt->execute();
@@ -156,7 +156,7 @@ class Booking {
                   FROM " . $this->table_name . " b
                   LEFT JOIN pitches p ON b.pitch_id = p.id
                   WHERE b.user_id = ?
-                  ORDER BY b.created_at DESC";
+                  ORDER BY b.id DESC";
         $stmt = $this->conn->prepare($query);
         $stmt->bindParam(1, $user_id);
         $stmt->execute();
@@ -408,7 +408,7 @@ class Booking {
             $query .= " WHERE " . implode(" AND ", $whereClauses);
         }
 
-        $query .= " ORDER BY b.booking_date DESC, b.start_time ASC";
+        $query .= " ORDER BY b.id DESC";
         $stmt = $this->conn->prepare($query);
         $stmt->execute($params);
         $bookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
