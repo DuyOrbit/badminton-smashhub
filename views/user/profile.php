@@ -207,4 +207,110 @@ if (!isset($userData) || !is_array($userData)) {
             </div>
         </div>
     </div>
+
+    <!-- Lịch Sử Thanh Toán & Hoàn Tiền -->
+    <div class="mt-8 bg-[#121b21] rounded-3xl border border-white/10 p-6 md:p-8 shadow-2xl space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
+            <div>
+                <h3 class="text-lg font-black text-white flex items-center gap-2">
+                    <span>💳 Lịch Sử Thanh Toán &amp; Hoàn Tiền</span>
+                </h3>
+                <p class="text-xs text-white/50 mt-1">Theo dõi các giao dịch đặt sân và phiếu hoàn tiền kèm mã đối soát từ Admin.</p>
+            </div>
+        </div>
+
+        <!-- Phiếu Hoàn Tiền -->
+        <div>
+            <h4 class="text-xs font-black uppercase tracking-wider text-amber-400 mb-3">
+                💸 Phiếu Hoàn Tiền (<?php echo count($refundHistory ?? []); ?>)
+            </h4>
+            <?php if (empty($refundHistory)): ?>
+                <div class="bg-[#0b1116] border border-white/5 rounded-2xl p-4 text-xs text-white/50">
+                    Chưa có yêu cầu hoàn tiền nào. Khi bạn hủy đơn VietQR hợp lệ hoặc bị đối thủ bùng kèo được chủ sân xác nhận, phiếu hoàn tiền sẽ tự động hiển thị tại đây.
+                </div>
+            <?php else: ?>
+                <div class="overflow-x-auto rounded-2xl border border-white/10">
+                    <table class="w-full text-left text-xs text-white/80">
+                        <thead class="bg-[#0b1116] text-[10px] font-black uppercase text-white/50 border-b border-white/10">
+                            <tr>
+                                <th class="py-3 px-3">Mã Phiếu</th>
+                                <th class="py-3 px-3">Số Tiền Hoàn</th>
+                                <th class="py-3 px-3">Lý Do</th>
+                                <th class="py-3 px-3">Trạng Thái</th>
+                                <th class="py-3 px-3">Minh Chứng / Mã Đối Soát</th>
+                                <th class="py-3 px-3">Thời Gian Xử Lý</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            <?php foreach ($refundHistory as $rf): ?>
+                                <tr class="hover:bg-white/[0.02]">
+                                    <td class="py-3 px-3 font-bold text-white">#RF<?php echo (int)$rf['id']; ?></td>
+                                    <td class="py-3 px-3 font-black text-[#d8ff3e]"><?php echo number_format((float)$rf['amount'], 0, ',', '.'); ?>đ</td>
+                                    <td class="py-3 px-3"><?php echo htmlspecialchars($rf['reason'] ?? 'Hoàn tiền đơn đặt sân'); ?></td>
+                                    <td class="py-3 px-3">
+                                        <?php if ($rf['status'] === 'completed'): ?>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">✅ Đã hoàn tiền</span>
+                                        <?php elseif ($rf['status'] === 'rejected'): ?>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-400 border border-rose-500/30">✕ Từ chối</span>
+                                        <?php else: ?>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-400 border border-amber-500/30">⏳ Chờ Admin duyệt</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="py-3 px-3 text-white/70"><?php echo htmlspecialchars($rf['admin_note'] ?: 'Đang chờ đối soát'); ?></td>
+                                    <td class="py-3 px-3 text-white/50"><?php echo !empty($rf['processed_at']) ? date('d/m/Y H:i', strtotime($rf['processed_at'])) : '—'; ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- Lịch Sử Thanh Toán Đặt Sân -->
+        <div>
+            <h4 class="text-xs font-black uppercase tracking-wider text-cyan-400 mb-3">
+                🧾 Lịch Sử Thanh Toán Đặt Sân Gần Nhất (<?php echo count($paymentHistory ?? []); ?>)
+            </h4>
+            <?php if (empty($paymentHistory)): ?>
+                <div class="bg-[#0b1116] border border-white/5 rounded-2xl p-4 text-xs text-white/50">
+                    Bạn chưa có giao dịch đặt sân nào.
+                </div>
+            <?php else: ?>
+                <div class="overflow-x-auto rounded-2xl border border-white/10">
+                    <table class="w-full text-left text-xs text-white/80">
+                        <thead class="bg-[#0b1116] text-[10px] font-black uppercase text-white/50 border-b border-white/10">
+                            <tr>
+                                <th class="py-3 px-3">Mã Đơn</th>
+                                <th class="py-3 px-3">Cụm Sân</th>
+                                <th class="py-3 px-3">Ngày &amp; Giờ Chơi</th>
+                                <th class="py-3 px-3">Số Tiền</th>
+                                <th class="py-3 px-3">Phương Thức</th>
+                                <th class="py-3 px-3">Thanh Toán</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            <?php foreach ($paymentHistory as $bk): ?>
+                                <tr class="hover:bg-white/[0.02]">
+                                    <td class="py-3 px-3 font-bold text-white">#<?php echo (int)$bk['id']; ?></td>
+                                    <td class="py-3 px-3 font-semibold text-white"><?php echo htmlspecialchars($bk['pitch_name'] ?? 'Sân cầu lông'); ?></td>
+                                    <td class="py-3 px-3"><?php echo date('d/m/Y', strtotime($bk['booking_date'])) . ' • ' . substr($bk['start_time'], 0, 5) . '-' . substr($bk['end_time'], 0, 5); ?></td>
+                                    <td class="py-3 px-3 font-bold text-[#d8ff3e]"><?php echo number_format((float)$bk['total_price'], 0, ',', '.'); ?>đ</td>
+                                    <td class="py-3 px-3 uppercase font-bold text-[10px]"><?php echo ($bk['payment_method'] === 'vietqr') ? 'VietQR' : 'Tiền mặt'; ?></td>
+                                    <td class="py-3 px-3">
+                                        <?php if ($bk['payment_status'] === 'paid'): ?>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400">Đã thanh toán</span>
+                                        <?php elseif ($bk['status'] === 'cancelled'): ?>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-400">Đã hủy</span>
+                                        <?php else: ?>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-400">Chờ thanh toán</span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
 </div>

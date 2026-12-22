@@ -981,6 +981,18 @@ class OwnerController {
 
         $availableBalance = max(0, $netRevenue - $totalWithdrawn - $totalPendingPayout);
 
+        // Kiem tra chu ky rut tien hang thang (toi da 1 yeu cau / thang)
+        $currentMonthYm = date('Y-m');
+        $currentCycleLabel = 'Tháng ' . date('m/Y');
+        $nextCycleDate = date('01/m/Y', strtotime('first day of next month'));
+        $hasMonthlyPayout = false;
+        foreach ($payoutRequests as $pr) {
+            if (in_array($pr['status'], ['pending', 'completed'], true) && strpos((string)($pr['created_at'] ?? ''), $currentMonthYm) === 0) {
+                $hasMonthlyPayout = true;
+                break;
+            }
+        }
+
         $page_title = "Ví Doanh Thu & Đối Soát Chi Trả";
         $content = "owner/revenue.php";
         require_once "views/layout.php";
@@ -1003,6 +1015,21 @@ class OwnerController {
 
         if ($amount <= 0 || empty($bank_name) || empty($bank_account) || empty($account_holder)) {
             $msg = 'Vui lòng điền đầy đủ số tiền và thông tin tài khoản ngân hàng nhận tiền.';
+            if ($isAjax) {
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            header("Location: index.php?action=owner_revenue&error=" . urlencode($msg));
+            exit;
+        }
+
+        // Kiem tra chu ky rut tien: moi chu ky 1 thang chi duoc gui toi da 1 yeu cau rut tien
+        $cycleStmt = $db->prepare("SELECT COUNT(*) FROM payout_requests WHERE owner_id = ? AND status IN ('pending', 'completed') AND DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(NOW(), '%Y-%m')");
+        $cycleStmt->execute([$owner_id]);
+        if ((int)$cycleStmt->fetchColumn() > 0) {
+            $nextCycle = date('01/m/Y', strtotime('first day of next month'));
+            $msg = 'Mỗi chu kỳ đối soát (Tháng ' . date('m/Y') . ') chủ sân chỉ được gửi tối đa 1 yêu cầu rút tiền. Chu kỳ tiếp theo mở vào ngày ' . $nextCycle . '.';
             if ($isAjax) {
                 header('Content-Type: application/json; charset=UTF-8');
                 echo json_encode(['success' => false, 'message' => $msg], JSON_UNESCAPED_UNICODE);

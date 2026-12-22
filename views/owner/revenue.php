@@ -8,21 +8,28 @@
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase bg-[#d8ff3e]/20 text-[#d8ff3e] border border-[#d8ff3e]/30">Sàn Thu Hộ & Đối Soát</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Chu kỳ rút tiền: 1 lần / tháng (<?php echo htmlspecialchars($currentCycleLabel ?? ('Tháng ' . date('m/Y'))); ?>)</span>
                 <span class="text-xs text-white/50">Phí sàn: <strong>5%</strong></span>
             </div>
             <h1 class="text-3xl font-extrabold text-white mt-1">Ví Doanh Thu & Đối Soát</h1>
-            <p class="text-white/60 text-sm mt-1">Theo dõi doanh thu thực tế, phí sàn và gửi yêu cầu rút tiền về tài khoản ngân hàng của bạn.</p>
+            <p class="text-white/60 text-sm mt-1">Theo dõi doanh thu thực tế, phí sàn và gửi yêu cầu rút tiền định kỳ hàng tháng về tài khoản ngân hàng của bạn.</p>
         </div>
         <div class="flex items-center gap-3">
             <a href="index.php?action=owner_dashboard" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-[#121b21] border border-white/10 text-white/80 hover:text-white hover:bg-white/5 transition">
                 ← Dashboard
             </a>
-            <button type="button" onclick="openPayoutModal()" class="px-5 py-2.5 rounded-xl text-sm font-black bg-[#d8ff3e] text-[#0b1116] hover:bg-[#bceb2f] shadow-[3px_3px_0_#73940f] transition flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-                Yêu Cầu Rút Tiền
-            </button>
+            <?php if (!empty($hasMonthlyPayout)): ?>
+                <button type="button" disabled title="Kỳ đối soát tiếp theo mở vào <?php echo htmlspecialchars($nextCycleDate ?? ''); ?>" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-white/10 text-white/50 border border-white/10 cursor-not-allowed flex items-center gap-2">
+                    🔒 Đã rút kỳ <?php echo htmlspecialchars($currentCycleLabel ?? ''); ?> (Kỳ sau: <?php echo htmlspecialchars($nextCycleDate ?? ''); ?>)
+                </button>
+            <?php else: ?>
+                <button type="button" onclick="openPayoutModal()" class="px-5 py-2.5 rounded-xl text-sm font-black bg-[#d8ff3e] text-[#0b1116] hover:bg-[#bceb2f] shadow-[3px_3px_0_#73940f] transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                    Yêu Cầu Rút Tiền
+                </button>
+            <?php endif; ?>
         </div>
     </div>
 

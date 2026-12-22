@@ -18,6 +18,25 @@ class UserController {
         $currentRankName = $ranking->getRankName($currentPoints);
         $activeDiscount = $ranking->getActiveDiscount($_SESSION['user_id']);
 
+        // Lich su hoan tien & lich su thanh toan dat san cua khach hang
+        $refundHistory = [];
+        try {
+            $rStmt = $db->prepare("SELECT * FROM refund_requests WHERE user_id = ? ORDER BY id DESC LIMIT 20");
+            $rStmt->execute([$_SESSION['user_id']]);
+            $refundHistory = $rStmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {}
+
+        $paymentHistory = [];
+        try {
+            $bStmt = $db->prepare("SELECT b.id, b.booking_date, b.start_time, b.end_time, b.total_price, b.payment_method, b.payment_status, b.status, b.created_at, p.name AS pitch_name
+                                   FROM bookings b
+                                   LEFT JOIN pitches p ON b.pitch_id = p.id
+                                   WHERE b.user_id = ?
+                                   ORDER BY b.id DESC LIMIT 15");
+            $bStmt->execute([$_SESSION['user_id']]);
+            $paymentHistory = $bStmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {}
+
         $page_title = "Hồ Sơ Cá Nhân";
         $content = 'user/profile.php';
         require_once 'views/layout.php';
